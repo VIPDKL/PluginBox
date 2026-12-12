@@ -38,7 +38,7 @@ static int   zf_remove(const char* path);
 #define PB_ZIP_MAX_CD    ((uint64_t)64u * 1024u * 1024u)
 #define PB_ZIP_MAX_ITEMS ((uint64_t)1000000u)
 
-/* ---------- 基础工具 ---------- */
+/* 基础工具 */
 
 static void set_err(char* err, int errlen, const char* fmt, ...)
 {
@@ -104,7 +104,7 @@ static int zf_file_size(FILE* f, uint64_t* out)
     return zf_seek_to(f, 0);
 }
 
-/* ---------- 字节序与 CRC32 ---------- */
+/* 字节序与 CRC32 */
 
 static uint32_t g_crc_table[256];
 static int g_crc_ready;
@@ -131,7 +131,7 @@ static uint32_t crc_upd(uint32_t crc, const unsigned char* p, size_t n)
     return crc;
 }
 
-/* ---------- inflate 解码 ---------- */
+/* inflate 解码 */
 
 #define INF_IBUF   8192
 #define INF_WINDOW 32768
@@ -485,7 +485,7 @@ static int inf_decompress(FILE* f, uint64_t clen, uint64_t limit, SinkFn sink,
     return rc;
 }
 
-/* ---------- ZIP 目录结构 ---------- */
+/* ZIP 目录结构 */
 
 typedef struct {
     char* name;
@@ -766,7 +766,7 @@ static int local_data_off(FILE* f, const ZipEnt* e, uint64_t* off, char* msg, in
     return 0;
 }
 
-/* ---------- 输出与文件系统 ---------- */
+/* 输出与文件系统 */
 
 static int sink_file(void* ctx, const unsigned char* p, size_t n)
 {
@@ -845,7 +845,7 @@ static int extract_data(FILE* zf, const ZipEnt* e, SinkFn sink, void* ctx,
     return 0;
 }
 
-/* ---------- 路径处理 ---------- */
+/* 路径处理 */
 
 static int path_mkdir_one(const char* path)
 {
@@ -961,7 +961,7 @@ static int ent_is_dir(const ZipEnt* e)
     return (e->attr & 0x10u) != 0;
 }
 
-/* ---------- 对外接口 ---------- */
+/* 对外接口 */
 
 #ifdef _WIN32
 /* UTF-8 转 UTF-16，非法 UTF-8 时退回系统代码页 */

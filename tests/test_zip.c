@@ -13,6 +13,7 @@
 #define EVIL_DIR PKG_DIR "/evil_out"
 #define STORED_DIR PKG_DIR "/stored_out"
 #define Z64_DIR PKG_DIR "/z64_out"
+#define BAD_DIR PKG_DIR "/bad_out"
 
 #define BIG_SIZE 200000
 #define BIN_SIZE 4096
@@ -121,7 +122,7 @@ static void test_mixed(void)
     unsigned char* big;
     unsigned char* bin;
 
-    printf("\n=== mixed.zip ===\n");
+    printf("\n-- mixed.zip --\n");
     remove_tree(OUT_DIR);
     if (zip_extract(PKG_DIR "/mixed.zip", OUT_DIR, err, sizeof(err)) != 0) {
         check(0, "解压 mixed.zip");
@@ -194,7 +195,7 @@ static void test_stored(void)
     unsigned char bin[256];
     size_t i;
 
-    printf("\n=== stored.zip ===\n");
+    printf("\n-- stored.zip --\n");
     remove_tree(STORED_DIR);
     if (zip_extract(PKG_DIR "/stored.zip", STORED_DIR, err, sizeof(err)) != 0) {
         check(0, "解压 stored.zip");
@@ -215,7 +216,7 @@ static void test_zip64(void)
 {
     char err[512];
 
-    printf("\n=== zip64.zip ===\n");
+    printf("\n-- zip64.zip --\n");
     remove_tree(Z64_DIR);
     if (zip_extract(PKG_DIR "/zip64.zip", Z64_DIR, err, sizeof(err)) != 0) {
         check(0, "解压 zip64.zip（EOCD64）");
@@ -225,13 +226,67 @@ static void test_zip64(void)
     check(1, "解压 zip64.zip 返回成功");
     check(file_eq(Z64_DIR "/z64_1.txt", "zip64 one\n", 10), "z64_1.txt 内容一致");
     check(file_size(Z64_DIR "/z64_2.txt") == 1000, "z64_2.txt 大小 1000");
+    check(file_eq(Z64_DIR "/z64_manual.txt", "zip64 extra field\n", 18),
+          "ZIP64 扩展字段项解压正确");
+}
+
+/* 畸形包：必须返回错误而不是崩溃 */
+static void test_bad_input(void)
+{
+    char err[512];
+    Buf b;
+
+    printf("\n-- 畸形包 --\n");
+    remove_tree(BAD_DIR);
+
+    err[0] = 0;
+    check(zip_extract(PKG_DIR "/corrupt.zip", BAD_DIR, err, sizeof(err)) != 0 &&
+              strstr(err, "第") != NULL,
+          "CRC 不符时报错并指出项序号");
+    check(!file_exists(BAD_DIR "/bad.txt"), "CRC 失败后不留下半个文件");
+
+    buf_init(&b);
+    check(zip_read_file(PKG_DIR "/corrupt.zip", "bad.txt", &b) != 0,
+          "zip_read_file CRC 不符报错");
+    buf_free(&b);
+
+    err[0] = 0;
+    check(zip_extract(PKG_DIR "/broken.zip", BAD_DIR, err, sizeof(err)) != 0 &&
+              err[0] != 0,
+          "截断包报错");
+
+    err[0] = 0;
+    remove_tree(BAD_DIR);
+    check(zip_extract(PKG_DIR "/unsupported.zip", BAD_DIR, err, sizeof(err)) != 0 &&
+              strstr(err, "压缩方法") != NULL,
+          "未知压缩方法报错");
+    check(!file_exists(BAD_DIR "/b.txt"), "未知方法项不写出文件");
+
+    err[0] = 0;
+    check(zip_extract(PKG_DIR "/empty.zip", BAD_DIR, err, sizeof(err)) != 0,
+          "空文件报错");
+
+    err[0] = 0;
+    remove_tree(BAD_DIR);
+    check(zip_extract(PKG_DIR "/empty_valid.zip", BAD_DIR, err, sizeof(err)) == 0,
+          "合法空包解压成功");
+    check(zip_is_zip(PKG_DIR "/empty_valid.zip") == 1,
+          "zip_is_zip 识别只有 EOCD 的空包");
+
+    err[0] = 0;
+    check(zip_extract(PKG_DIR "/huge.zip", BAD_DIR, err, sizeof(err)) != 0 &&
+              strstr(err, "声明大小异常") != NULL,
+          "超过 256MB 的声明被拒绝");
+    check(zip_extract(PKG_DIR "/notzip.bin", BAD_DIR, err, sizeof(err)) != 0,
+          "非 zip 文件报错");
+    check(zip_is_zip(PKG_DIR "/empty.zip") == 0, "zip_is_zip 拒绝空文件");
 }
 
 static void test_evil(void)
 {
     char err[512];
 
-    printf("\n=== evil.zip ===\n");
+    printf("\n-- evil.zip --\n");
     remove_tree(EVIL_DIR);
     remove(PKG_DIR "/evil.txt");
     remove(PKG_DIR "/abs.txt");
@@ -249,6 +304,7 @@ int main(void)
     test_stored();
     test_zip64();
     test_evil();
+    test_bad_input();
 
     printf("\n结果：通过 %d 项，失败 %d 项\n", g_pass, g_fail);
     return g_fail == 0 ? 0 : 1;

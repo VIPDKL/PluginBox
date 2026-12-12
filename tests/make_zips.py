@@ -175,6 +175,27 @@ def make_unsupported(path):
     open(path, "wb").write(out)
 
 
+def make_empty_valid(path):
+    """只有 EOCD 的空包，属于合法 zip。"""
+    open(path, "wb").write(struct.pack("<IHHHHIIH", 0x06054B50, 0, 0, 0, 0, 0, 0, 0))
+
+
+def make_huge(path):
+    """声明 300MB，应被 256MB 上限拒绝。"""
+    name = b"huge.bin"
+    usize = 300 * 1024 * 1024
+    out = bytearray()
+    out += struct.pack("<IHHHHHIIIHH", 0x04034B50, 20, 0, 0, 0, 0, 0, 0, usize,
+                       len(name), 0)
+    out += name
+    cd_off = len(out)
+    cd = struct.pack("<IHHHHHHIIIHHHHHII", 0x02014B50, 20, 20, 0, 0, 0, 0, 0, 0,
+                     usize, len(name), 0, 0, 0, 0, 0, 0) + name
+    out += cd
+    out += struct.pack("<IHHHHIIH", 0x06054B50, 0, 0, 1, 1, len(cd), cd_off, 0)
+    open(path, "wb").write(out)
+
+
 def main():
     shutil.rmtree(OUT, ignore_errors=True)
     os.makedirs(OUT, exist_ok=True)
@@ -186,6 +207,8 @@ def main():
     make_bad_crc(os.path.join(OUT, "corrupt.zip"))
     make_broken(os.path.join(OUT, "broken.zip"))
     make_unsupported(os.path.join(OUT, "unsupported.zip"))
+    make_empty_valid(os.path.join(OUT, "empty_valid.zip"))
+    make_huge(os.path.join(OUT, "huge.zip"))
 
     with open(os.path.join(OUT, "notzip.bin"), "wb") as f:
         f.write(b"NOTZIP\x00\x01\x02")
@@ -193,11 +216,15 @@ def main():
         f.write(b"")
 
     for name in ("mixed.zip", "zip64.zip", "stored.zip", "evil.zip",
-                 "corrupt.zip", "broken.zip", "unsupported.zip"):
+                 "corrupt.zip", "broken.zip", "unsupported.zip",
+                 "empty_valid.zip", "huge.zip"):
         p = os.path.join(OUT, name)
-        with zipfile.ZipFile(p) as z:
-            info = ", ".join("%s[%d]" % (i.filename, i.compress_type)
-                             for i in z.infolist())
+        try:
+            with zipfile.ZipFile(p) as z:
+                info = ", ".join("%s[%d]" % (i.filename, i.compress_type)
+                                 for i in z.infolist())
+        except zipfile.BadZipFile:
+            info = "（故意损坏，Python 也无法读取）"
         print("生成 %-15s %6d 字节  项: %s" % (name, os.path.getsize(p), info))
 
 

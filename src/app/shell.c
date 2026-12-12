@@ -97,38 +97,26 @@ void app_draw_titlebar(Ui* u)
     for (i = 0; i < 3; i++) {
         char key[24];
         Rect r = rect(bx + bw * i, 6, bw, 34);
+        int clicked;
         int hover;
         snprintf(key, sizeof(key), "wbtn%d", i);
-        ui_invisible_button(u, key, r);
+        clicked = ui_invisible_button(u, key, r);
         hover = ui_hovered(u, key);
         if (i == 2) {
             if (hover) gfx_fill(g, r, 0xFFE5484Du, 8);
             gfx_icon(g, ICON_CLOSE, rect(r.x + 15, r.y + 11, 14, 14), hover ? 0xFFFFFFFFu : th.text_dim);
+            if (clicked) PostMessageW(g_hwnd, WM_CLOSE, 0, 0);
         } else if (i == 1) {
             if (hover) gfx_fill(g, r, th.chip, 8);
             gfx_icon(g, IsZoomed(g_hwnd) ? ICON_RESTORE : ICON_MAX,
                      rect(r.x + 15, r.y + 11, 13, 13), th.text_dim);
+            if (clicked) ShowWindow(g_hwnd, IsZoomed(g_hwnd) ? SW_RESTORE : SW_MAXIMIZE);
         } else {
             if (hover) gfx_fill(g, r, th.chip, 8);
             gfx_icon(g, ICON_MIN, rect(r.x + 15, r.y + 12, 13, 13), th.text_dim);
+            if (clicked) ShowWindow(g_hwnd, SW_MINIMIZE);
         }
     }
-    /* 点击行为 */
-    {
-        Rect rmin = rect(bx, 6, bw, 34);
-        Rect rmax = rect(bx + bw, 6, bw, 34);
-        Rect rclose = rect(bx + bw * 2, 6, bw, 34);
-        if (ui_mouse_inside(u, rmin) && ui_hovered(u, "wbtn0") && !IsZoomed(g_hwnd)) {
-            if (ui_invisible_button(u, "wbtn0b", rmin)) ShowWindow(g_hwnd, SW_MINIMIZE);
-        }
-        if (ui_invisible_button(u, "wbtn1b", rmax)) {
-            ShowWindow(g_hwnd, IsZoomed(g_hwnd) ? SW_RESTORE : SW_MAXIMIZE);
-        }
-        if (ui_invisible_button(u, "wbtn2b", rclose)) {
-            PostMessageW(g_hwnd, WM_CLOSE, 0, 0);
-        }
-    }
-    (void)i;
 }
 
 void app_draw_sidebar(Ui* u)

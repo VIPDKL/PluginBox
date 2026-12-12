@@ -21,13 +21,13 @@ done
 
 mkdir -p "$out"
 
-echo "== 生成测试包 =="
+echo "[1/3] 生成测试包"
 python3 tests/make_zips.py
 
-echo "== 编译 =="
+echo "[2/3] 编译"
 "$cc" -std=c11 -Wall -Wextra -O1 -Isrc -Isrc/core -Isrc/pack \
     tests/test_zip.c src/pack/zip.c src/core/common.c src/core/str.c \
     -o "$out/test_zip"
 
-echo "== 运行 =="
+echo "[3/3] 运行"
 "$out/test_zip"

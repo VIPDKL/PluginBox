@@ -91,8 +91,8 @@ static void src_commit(void)
 static void src_draw_modal(Ui* u, Gfx* g)
 {
     Rect win = app_win();
-    Rect card = rect(win.x + (win.w - 520.0f) * 0.5f,
-                     win.y + (win.h - 300.0f) * 0.5f, 520.0f, 300.0f);
+    Rect card = rect(win.x + (win.w - 540.0f) * 0.5f,
+                     win.y + (win.h - 320.0f) * 0.5f, 540.0f, 320.0f);
     Rect r_name;
     Rect r_url;
     Rect r_cancel;

@@ -209,7 +209,7 @@ static float set_draw_custom(Ui* u, Gfx* g, Rect body, float y)
         float rv = app.custom_radius;
         float d;
         ui_slider(u, "set_radius", rect(ctrl_x - 240.0f, cy + 8.0f, 240.0f, 28.0f),
-                  &rv, 0.0f, 24.0f);
+                  &rv, 8.0f, 26.0f);
         d = rv - app.custom_radius;
         if (d < 0.0f) d = -d;
         if (d > 0.01f) {

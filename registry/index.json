@@ -1,0 +1,58 @@
+{
+  "name": "PluginBox 精选",
+  "version": 1,
+  "plugins": [
+    {
+      "id": "essentialsx",
+      "name": "EssentialsX",
+      "author": "EssentialsX",
+      "version": "2.22.0",
+      "description": "服务器基础指令套装：传送、经济、家、聊天格式、权限管理。绝大多数生存服务器都会安装。",
+      "category": "管理",
+      "download": "https://github.com/EssentialsX/Essentials/releases/download/2.22.0/EssentialsX-2.22.0.jar",
+      "filename": "EssentialsX-2.22.0.jar",
+      "size": 4861125,
+      "page": "https://essentialsx.net",
+      "kind": "java"
+    },
+    {
+      "id": "viaversion",
+      "name": "ViaVersion",
+      "author": "ViaVersion",
+      "version": "5.13.0",
+      "description": "让高版本客户端连接旧版本服务端，是跨版本服务器必备的兼容层。",
+      "category": "兼容",
+      "download": "https://github.com/ViaVersion/ViaVersion/releases/download/5.13.0/ViaVersion-5.13.0.jar",
+      "filename": "ViaVersion-5.13.0.jar",
+      "size": 6597428,
+      "page": "https://viaversion.com",
+      "kind": "java"
+    },
+    {
+      "id": "placeholderapi",
+      "name": "PlaceholderAPI",
+      "author": "HelpChat",
+      "version": "2.12.3",
+      "description": "为其他插件提供统一的变量占位符接口，聊天、计分板、排行榜都依赖它。",
+      "category": "工具",
+      "download": "https://github.com/PlaceholderAPI/PlaceholderAPI/releases/download/2.12.3/PlaceholderAPI-2.12.3.jar",
+      "filename": "PlaceholderAPI-2.12.3.jar",
+      "size": 1160690,
+      "page": "https://wiki.placeholderapi.com",
+      "kind": "java"
+    },
+    {
+      "id": "geyser",
+      "name": "Geyser",
+      "author": "GeyserMC",
+      "version": "latest",
+      "description": "基岩版与 Java 版互通网关，让手机端玩家进入 Java 服务器。下载请前往项目主页获取最新构建。",
+      "category": "互通",
+      "download": "",
+      "filename": "",
+      "size": 0,
+      "page": "https://geysermc.org/download",
+      "kind": "java"
+    }
+  ]
+}

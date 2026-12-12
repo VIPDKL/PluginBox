@@ -1,0 +1,22 @@
+# 构建产物
+build/
+dist/*.exe
+*.o
+*.obj
+*.res
+*.part
+
+# 编辑器
+.vscode/
+.idea/
+*.user
+*.suo
+*~
+
+# 系统
+.DS_Store
+Thumbs.db
+
+# 本地缓存
+/tmp/
+*.log

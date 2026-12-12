@@ -1,0 +1,54 @@
+name: build
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装交叉编译工具链
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mingw-w64 make python3
+
+      - name: 生成图标
+        run: python3 tools/make_icon.py src/res/icon.ico
+
+      - name: 编译 64 位与 32 位
+        run: make -j$(nproc) all
+
+      - name: 显示产物
+        run: ls -lh dist/
+
+      - name: 上传产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: PluginBox
+          path: dist/*.exe
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: 下载产物
+        uses: actions/download-artifact@v4
+        with:
+          name: PluginBox
+          path: dist
+
+      - name: 发布
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.exe

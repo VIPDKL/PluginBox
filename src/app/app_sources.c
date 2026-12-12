@@ -616,6 +616,18 @@ static int parse_modrinth(const JVal* root, int idx, int gen, int* out_n,
             put_str(p.name, (int)sizeof(p.name), slug[0] ? slug : pid);
         }
         put_str(p.icon, (int)sizeof(p.icon), jstr(h, "icon_url"));
+        {
+            const JVal* vs = json_get(h, "versions");
+            int vn = json_len(vs);
+            int vi;
+            p.versions[0] = 0;
+            for (vi = 0; vi < vn && strlen(p.versions) < 300; vi++) {
+                const char* v = json_str(json_at(vs, vi), "");
+                if (!v[0]) continue;
+                if (p.versions[0]) strncat(p.versions, ", ", sizeof(p.versions) - strlen(p.versions) - 1);
+                strncat(p.versions, v, sizeof(p.versions) - strlen(p.versions) - 1);
+            }
+        }
         put_str(p.author, (int)sizeof(p.author), jstr(h, "author"));
         put_desc(&p, jstr(h, "description"));
         /* 分类优先看 display_categories，再退回 categories */

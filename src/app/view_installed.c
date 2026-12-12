@@ -179,6 +179,7 @@ void view_installed(Ui* u)
                 Rect name_r;
                 Rect ver_r;
                 Rect r_open;
+    Rect r_lock;
                 Rect r_upd;
                 Rect chip;
                 char key[48];
@@ -213,6 +214,8 @@ void view_installed(Ui* u)
 
                 right = row.x + row.w - INST_PAD;
                 r_open = rect(right - 32.0f, row.y + 20.0f, 32.0f, 32.0f);
+                right -= 32.0f + 8.0f;
+                r_lock = rect(right - 32.0f, row.y + 20.0f, 32.0f, 32.0f);
                 right -= 32.0f + 8.0f;
                 r_upd = rect(right - 84.0f, row.y + 21.0f, 84.0f, 30.0f);
                 if (it->update) {
@@ -251,6 +254,12 @@ void view_installed(Ui* u)
                             app_toast(tr("本地插件没有可更新的来源"), 2);
                         }
                     }
+                }
+
+                snprintf(key, sizeof(key), "inst_lock_%d", i);
+                if (ui_icon_button(u, key, r_lock, ICON_LOCK,
+                                   app_is_locked(it->file) ? BTN_SOFT : BTN_GHOST)) {
+                    app_toggle_lock(it->file);
                 }
 
                 snprintf(key, sizeof(key), "inst_open_%d", i);

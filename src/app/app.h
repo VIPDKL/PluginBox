@@ -68,6 +68,7 @@ typedef struct Plugin {
     char page[300];
     char category[48];
     char icon[600];
+    char versions[360];
     char file_name[160];
     long long size;
     int  src;
@@ -133,6 +134,10 @@ typedef struct App {
     int   category;                /* -1 全部 */
     int   sort;                    /* 0 默认 1 名称 2 下载量 3 更新时间 */
     int   only_installed;
+    char  locked[32][200];
+    int   locked_n;
+    int   show_icons;
+    int   auto_translate;
 
     float scroll_market;
     float scroll_installed;
@@ -202,6 +207,9 @@ void app_remove_source(int idx);
 void app_check_updates(void);
 /* 一键修复：版本不一致的重新安装为服务端匹配版本，旧文件删除 */
 void app_repair_installed(void);
+/* 更新锁定，借鉴 PrismLauncher 的单插件锁定 */
+int  app_is_locked(const char* file);
+void app_toggle_lock(const char* file);
 void app_update_all(void);
 void app_scan_installed(void);
 int  app_plugin_needs_update(const Plugin* p);
@@ -216,6 +224,7 @@ const char* app_plugin_cn(const char* name);
 const char* app_icon_path(const char* url);
 /* 插件描述翻译：命中缓存返回译文，否则触发后台翻译并返回 NULL */
 const char* app_translate_text(const char* text);
+int  app_translate_pending(const char* text);
 void app_translate_init(void);
 int  app_source_kind_of(const Source* s);
 /* 窗口客户区逻辑尺寸，由 main.c 提供 */

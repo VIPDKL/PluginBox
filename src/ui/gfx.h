@@ -67,6 +67,8 @@ enum {
 void gfx_icon(Gfx* g, int icon, Rect box, uint32_t color);
 /* 绘制图片文件，按 box 尺寸缩放，radius 为圆角。成功返回 1 */
 int  gfx_image(Gfx* g, const char* path, Rect box, float radius);
+/* 清空图片缓存，配合删除图标文件后重新加载 */
+void gfx_clear_images(Gfx* g);
 
 /* 文字。size 为逻辑像素，weight 用 400/600/700 */
 enum { ALIGN_LEFT = 0, ALIGN_CENTER = 1, ALIGN_RIGHT = 2 };

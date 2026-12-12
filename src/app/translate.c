@@ -240,6 +240,8 @@ const char* app_translate_text(const char* text)
     job = (TrJob*)xcalloc(1, sizeof(TrJob));
     job->h = h;
     snprintf(job->src, sizeof(job->src), "%s", text);
+    /* 翻译服务对长文本容易超限，截到 160 字节 */
+    str_truncate_utf8(job->src, 160);
     InterlockedIncrement(&g_tr_active);
     th = CreateThread(NULL, 0, tr_thread, job, 0, NULL);
     if (th) {
@@ -250,6 +252,20 @@ const char* app_translate_text(const char* text)
         free(job);
     }
     return NULL;
+}
+
+int app_translate_pending(const char* text)
+{
+    uint32_t h;
+    int i, found = 0;
+    if (!text || !text[0] || !g_tr_lock_ready) return 0;
+    h = tr_hash(text);
+    EnterCriticalSection(&g_tr_lock);
+    for (i = 0; i < g_pending_n; i++) {
+        if (g_pending[i] == h) { found = 1; break; }
+    }
+    LeaveCriticalSection(&g_tr_lock);
+    return found;
 }
 
 void app_translate_init(void)

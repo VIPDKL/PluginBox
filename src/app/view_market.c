@@ -211,7 +211,7 @@ void view_market(Ui* u)
 
         {
             Rect ir = rect(c.x + 16, c.y + 16, 38, 38);
-            const char* ip = app_icon_path(p->icon);
+            const char* ip = app.show_icons ? app_icon_path(p->icon) : NULL;
             gfx_fill(g, ir, th.accent_soft, 11);
             if (!ip || !gfx_image(g, ip, ir, 11)) {
                 gfx_icon(g, ICON_BOX, rect(c.x + 25, c.y + 25, 20, 20), th.accent);
@@ -272,7 +272,7 @@ void view_market(Ui* u)
         {
             char dk[32];
             snprintf(dk, sizeof(dk), "popen%d", idx);
-            if (ui_invisible_button(u, dk, rect(c.x + 8, c.y + 8, c.w - 140, 60))) {
+            if (ui_invisible_button(u, dk, rect(c.x + 8, c.y + 8, c.w - 150, c.h - 16))) {
                 app.detail = idx;
             }
         }

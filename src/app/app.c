@@ -12,6 +12,7 @@ App app;
 
 static CRITICAL_SECTION g_lock;
 static int   g_lock_ready;
+static int name_like(const char* a, const char* b);
 static volatile LONG g_fetch_left;
 static volatile LONG g_install_left;
 static int   g_initialized;
@@ -94,8 +95,21 @@ Plugin* app_plugin_push(void)
 void app_plugin_add(const Plugin* src)
 {
     Plugin* p;
+    int i;
     if (!src) return;
     app_plugin_lock();
+    /* 跨源去重：同一个插件在多个分类源里会重复出现 */
+    for (i = 0; i < app.plugin_n; i++) {
+        const Plugin* e = &app.plugins[i];
+        if (e->id[0] && str_ieq(e->id, src->id)) {
+            app_plugin_unlock();
+            return;
+        }
+        if (e->name[0] && src->name[0] && name_like(e->name, src->name)) {
+            app_plugin_unlock();
+            return;
+        }
+    }
     p = app_plugin_push();
     *p = *src;
     app_plugin_unlock();
@@ -908,7 +922,7 @@ void app_update_all(void)
 {
     int i, n = 0;
     for (i = 0; i < app.plugin_n; i++) {
-        if (app.plugins[i].state == 1) {
+        if (app.plugins[i].state == 1 && !app_is_locked(app.plugins[i].inst_file)) {
             app_install(i, app.default_server);
             n++;
         }
@@ -1026,6 +1040,40 @@ int app_plugin_needs_update(const Plugin* p)
     return p->state == 1;
 }
 
+int app_is_locked(const char* file)
+{
+    int i;
+    if (!file || !file[0]) return 0;
+    for (i = 0; i < app.locked_n; i++) {
+        if (str_ieq(app.locked[i], file)) return 1;
+    }
+    return 0;
+}
+
+void app_toggle_lock(const char* file)
+{
+    int i;
+    if (!file || !file[0]) return;
+    for (i = 0; i < app.locked_n; i++) {
+        if (str_ieq(app.locked[i], file)) {
+            if (i + 1 < app.locked_n) {
+                memmove(app.locked[i], app.locked[i + 1],
+                        sizeof(app.locked[0]) * (size_t)(app.locked_n - i - 1));
+            }
+            app.locked_n--;
+            cfg_save();
+            app_toast(tr("已取消锁定"), 0);
+            return;
+        }
+    }
+    if (app.locked_n < 32) {
+        snprintf(app.locked[app.locked_n], sizeof(app.locked[0]), "%s", file);
+        app.locked_n++;
+        cfg_save();
+        app_toast(tr("已锁定，批量更新会跳过"), 1);
+    }
+}
+
 void app_repair_installed(void)
 {
     int i, n = 0;
@@ -1035,7 +1083,8 @@ void app_repair_installed(void)
     }
     for (i = 0; i < app.installed_n; i++) {
         InstalledItem* it = &app.installed[i];
-        if (it->plugin >= 0 && it->plugin < app.plugin_n && it->update) {
+        if (it->plugin >= 0 && it->plugin < app.plugin_n && it->update &&
+            !app_is_locked(it->file)) {
             app_install(it->plugin, it->server);
             n++;
         }
@@ -1134,6 +1183,8 @@ void cfg_save(void)
     buf_adds(&b, "\",\n");
     buf_printf(&b, "  \"custom_radius\": %.2f,\n  \"custom_scale\": %.2f,\n",
                app.custom_radius, app.custom_scale);
+    buf_printf(&b, "  \"show_icons\": %d,\n  \"auto_translate\": %d,\n",
+               app.show_icons, app.auto_translate);
     buf_printf(&b, "  \"default_server\": %d,\n", app.default_server);
     buf_adds(&b, "  \"servers\": [");
     for (i = 0; i < app.server_n; i++) {
@@ -1145,6 +1196,12 @@ void cfg_save(void)
         buf_printf(&b, ", \"kind\": %d}", app.servers[i].kind);
     }
     buf_adds(&b, app.server_n ? "\n  ],\n" : "],\n");
+    buf_adds(&b, "  \"locked\": [");
+    for (i = 0; i < app.locked_n; i++) {
+        buf_adds(&b, i ? "," : "");
+        json_escape(app.locked[i], (int)strlen(app.locked[i]), &b);
+    }
+    buf_adds(&b, "],\n");
     buf_adds(&b, "  \"sources\": [");
     for (i = 0; i < app.source_n; i++) {
         buf_adds(&b, i ? ",\n    {" : "\n    {");
@@ -1176,6 +1233,8 @@ void cfg_load(void)
     app.custom_accent = 0x2F7BFF;
     app.custom_radius = 18.0f;
     app.custom_scale = 1.0f;
+    app.show_icons = 1;
+    app.auto_translate = 1;
     app.default_server = -1;
     app.detail = -1;
     app.pick_plugin = -1;
@@ -1191,6 +1250,8 @@ void cfg_load(void)
             app.custom_accent = parse_hex_color(json_str(json_get(root, "custom_accent"), "2F7BFF"), 0x2F7BFF);
             app.custom_radius = (float)json_num(json_get(root, "custom_radius"), 18.0);
             app.custom_scale = (float)json_num(json_get(root, "custom_scale"), 1.0);
+            app.show_icons = json_int(json_get(root, "show_icons"), 1);
+            app.auto_translate = json_int(json_get(root, "auto_translate"), 1);
             app.default_server = json_int(json_get(root, "default_server"), -1);
             {
                 JVal* arr = json_get(root, "servers");
@@ -1216,6 +1277,16 @@ void cfg_load(void)
                 if (app.default_server >= app.server_n) app.default_server = app.server_n - 1;
                 for (i = 0; i < app.server_n; i++) {
                     app.servers[i].is_default = (i == app.default_server);
+                }
+            }
+            {
+                JVal* arr = json_get(root, "locked");
+                int n = json_len(arr);
+                for (i = 0; i < n && app.locked_n < 32; i++) {
+                    const char* v = json_str(json_at(arr, i), "");
+                    if (!v[0]) continue;
+                    snprintf(app.locked[app.locked_n], sizeof(app.locked[0]), "%s", v);
+                    app.locked_n++;
                 }
             }
             {

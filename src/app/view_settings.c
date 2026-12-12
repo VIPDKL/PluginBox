@@ -15,7 +15,7 @@
 #define SEC_ROW_H   44.0f
 #define SEC_GAP     14.0f
 
-#define H_LOOK   138.0f
+#define H_LOOK   236.0f
 #define H_CUSTOM 248.0f
 #define H_LANG   116.0f
 #define H_DATA   204.0f
@@ -157,6 +157,44 @@ static float set_draw_look(Ui* u, Gfx* g, Rect body, float y)
     if (set_vis(body, cy + SEC_ROW_H, 22.0f)) {
         gfx_text(g, rect(body.x + SEC_PAD, cy + SEC_ROW_H, body.w - SEC_PAD * 2.0f, 22.0f),
                  hint, th.text_faint, 12.0f * th.font_scale, 400, ALIGN_LEFT, VALIGN_MIDDLE);
+    }
+
+    /* 两个显示开关 */
+    {
+        float ry = cy + SEC_ROW_H + 26.0f;
+        Rect tr_ = rect(body.x + body.w - SEC_PAD - 48.0f, ry, 48.0f, 26.0f);
+        if (set_vis(body, ry, 34.0f)) {
+            gfx_text(g, rect(body.x + SEC_PAD, ry, body.w - SEC_PAD * 2.0f - 60.0f, 26.0f),
+                     tr("显示插件图标"), th.text, 13.0f * th.font_scale, 400, ALIGN_LEFT, VALIGN_MIDDLE);
+            if (ui_toggle(u, "set_icons", tr_, &app.show_icons)) cfg_save();
+        }
+        ry += 40.0f;
+        tr_ = rect(body.x + body.w - SEC_PAD - 48.0f, ry, 48.0f, 26.0f);
+        if (set_vis(body, ry, 34.0f)) {
+            gfx_text(g, rect(body.x + SEC_PAD, ry, body.w - SEC_PAD * 2.0f - 60.0f, 26.0f),
+                     tr("自动翻译描述"), th.text, 13.0f * th.font_scale, 400, ALIGN_LEFT, VALIGN_MIDDLE);
+            if (ui_toggle(u, "set_translate", tr_, &app.auto_translate)) cfg_save();
+        }
+        ry += 46.0f;
+        if (set_vis(body, ry, 34.0f)) {
+            if (ui_button(u, "set_clear_icons", rect(body.x + SEC_PAD, ry, 150.0f, 32.0f),
+                          tr("清理图标缓存"), BTN_SOFT)) {
+                char dir[PB_MAX_PATH];
+                VecStr files;
+                int k;
+                snprintf(dir, sizeof(dir), "%s\\icons", fs_cache_dir());
+                vecstr_init(&files);
+                fs_list_dir(dir, NULL, &files);
+                for (k = 0; k < files.n; k++) {
+                    char fp[PB_MAX_PATH];
+                    path_join(fp, sizeof(fp), dir, files.v[k]);
+                    fs_remove_file(fp);
+                }
+                vecstr_free(&files);
+                gfx_clear_images(ui_gfx(u));
+                app_toast(tr("图标缓存已清空"), 1);
+            }
+        }
     }
     return y + H_LOOK;
 }

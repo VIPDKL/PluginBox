@@ -280,16 +280,20 @@ static void draw_detail(Ui* u, Gfx* g, Rect win)
         return;
     }
     gfx_fill(g, rect(card.x + 28, card.y + 88, card.w - 56, 1), th.divider, 0);
-    gfx_push_clip(g, rect(card.x + 28, card.y + 100, card.w - 56, 250));
+    gfx_push_clip(g, rect(card.x + 28, card.y + 100, card.w - 56, 226));
     {
-        const char* zh = app_translate_text(p->desc);
+        const char* zh = app.auto_translate ? app_translate_text(p->desc) : NULL;
         if (zh && zh[0]) {
-            gfx_text_wrap(g, rect(card.x + 28, card.y + 106, card.w - 56, 120), zh, th.text, 13, 400);
-            gfx_text_wrap(g, rect(card.x + 28, card.y + 222, card.w - 56, 120),
+            gfx_text_wrap(g, rect(card.x + 28, card.y + 106, card.w - 56, 108), zh, th.text, 13, 400);
+            gfx_text_wrap(g, rect(card.x + 28, card.y + 214, card.w - 56, 108),
                           p->desc[0] ? p->desc : tr("暂无描述"), th.text_faint, 11, 400);
         } else {
-            gfx_text_wrap(g, rect(card.x + 28, card.y + 106, card.w - 56, 240),
+            gfx_text_wrap(g, rect(card.x + 28, card.y + 106, card.w - 56, 220),
                           p->desc[0] ? p->desc : tr("暂无描述"), th.text_dim, 13, 400);
+            if (app_translate_pending(p->desc)) {
+                gfx_text(g, rect(card.x + 28, card.y + 330, card.w - 56, 16),
+                         tr("正在翻译描述"), th.accent, 11, 400, ALIGN_LEFT, VALIGN_TOP);
+            }
         }
     }
     gfx_pop_clip(g);
@@ -298,7 +302,13 @@ static void draw_detail(Ui* u, Gfx* g, Rect win)
         if (p->state == 2) snprintf(state, sizeof(state), "%s %s", tr("已安装"), p->version);
         else if (p->state == 1) snprintf(state, sizeof(state), "%s", tr("可更新"));
         else snprintf(state, sizeof(state), "%s", "");
-        if (state[0]) gfx_text(g, rect(card.x + 28, card.y + 362, card.w - 56, 18), state, th.ok, 12, 600, ALIGN_LEFT, VALIGN_TOP);
+        if (p->versions[0]) {
+            char vb[380];
+            snprintf(vb, sizeof(vb), "%s %s", tr("支持版本"), p->versions);
+            gfx_text_ellipsis(g, rect(card.x + 28, card.y + 350, card.w - 56, 16),
+                              vb, th.text_dim, 11, 400, ALIGN_LEFT);
+        }
+        if (state[0]) gfx_text(g, rect(card.x + 28, card.y + 372, card.w - 56, 18), state, th.ok, 12, 600, ALIGN_LEFT, VALIGN_TOP);
     }
     {
         float by = card.y + card.h - 64;
@@ -502,7 +512,7 @@ void view_decl(Ui* u)
     gfx_gradient_v(g, rect(card.x + 32, card.y + 30, 44, 44), 0xFF6AA8FF, 0xFF2F7BFF, 12);
     gfx_icon(g, ICON_BOX, rect(card.x + 43, card.y + 41, 22, 22), 0xFFFFFFFFu);
     gfx_text(g, rect(card.x + 90, card.y + 30, 400, 28), PB_APP_CN, th.text, 21, 700, ALIGN_LEFT, VALIGN_TOP);
-    gfx_text(g, rect(card.x + 90, card.y + 58, 400, 18), "PluginBox 1.0.5", th.text_dim, 12, 400, ALIGN_LEFT, VALIGN_TOP);
+    gfx_text(g, rect(card.x + 90, card.y + 58, 400, 18), "PluginBox 1.0.6", th.text_dim, 12, 400, ALIGN_LEFT, VALIGN_TOP);
     gfx_fill(g, rect(card.x + 32, card.y + 96, card.w - 64, 1), th.divider, 0);
     {
         Rect vr = rect(card.x + 32, card.y + 112, card.w - 64, 300);

@@ -1082,6 +1082,13 @@ static HFONT text_begin(Gfx* g, uint32_t color, float size, int weight)
     return (HFONT)old;
 }
 
+void gfx_clear_images(Gfx* g)
+{
+    if (!g) return;
+    for (auto& kv : g->images) delete kv.second;
+    g->images.clear();
+}
+
 int gfx_image(Gfx* g, const char* path, Rect box, float radius)
 {
     if (!g || !g->gr || !path || !path[0] || box.w <= 0.0f || box.h <= 0.0f) return 0;

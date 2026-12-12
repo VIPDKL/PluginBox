@@ -164,24 +164,13 @@ void view_sources(Ui* u)
     float list_right;
     int i;
     int del = -1;
-    int enabled = 0;
 
     if (body.w < 200.0f || body.h < 140.0f) return;
 
-    for (i = 0; i < app.source_n; i++) {
-        if (app.sources[i].enabled) enabled++;
-    }
-
-    /* 顶部说明与按钮 */
-    gfx_text(g, rect(body.x, body.y, body.w - 270.0f, 22.0f), tr("插件源"),
-             th.text, 16.0f * th.font_scale, 700, ALIGN_LEFT, VALIGN_MIDDLE);
-    {
-        char sub[128];
-        snprintf(sub, sizeof(sub), "%s %d %s，%s %d %s", tr("共"), app.source_n, tr("个源"),
-                 tr("启用"), enabled, tr("个"));
-        gfx_text(g, rect(body.x, body.y + 22.0f, body.w - 270.0f, 18.0f), sub,
-                 th.text_dim, 12.0f * th.font_scale, 400, ALIGN_LEFT, VALIGN_MIDDLE);
-    }
+    /* 页面标题已由顶栏绘制，这里只放说明与按钮 */
+    gfx_text(g, rect(body.x, body.y + 2.0f, body.w - 270.0f, 40.0f),
+             tr("开关控制是否参与拉取，自定义源可删除"),
+             th.text_dim, 12.0f * th.font_scale, 400, ALIGN_LEFT, VALIGN_MIDDLE);
     if (ui_button(u, "src_add", rect(body.x + body.w - 130.0f, body.y + 2.0f, 130.0f, 40.0f),
                   tr("添加源"), BTN_PRIMARY)) {
         s_modal = 1;

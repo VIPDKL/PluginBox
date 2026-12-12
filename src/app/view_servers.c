@@ -107,15 +107,10 @@ void view_servers(Ui* u)
 
     if (body.w < 200.0f || body.h < 140.0f) return;
 
-    /* 顶部说明与主按钮 */
-    gfx_text(g, rect(body.x, body.y, body.w - 170.0f, 22.0f), tr("服务器目录"),
-             th.text, 16.0f * th.font_scale, 700, ALIGN_LEFT, VALIGN_MIDDLE);
-    {
-        char sub[96];
-        snprintf(sub, sizeof(sub), "%s %d %s", tr("共"), app.server_n, tr("个服务器"));
-        gfx_text(g, rect(body.x, body.y + 22.0f, body.w - 170.0f, 18.0f), sub,
-                 th.text_dim, 12.0f * th.font_scale, 400, ALIGN_LEFT, VALIGN_MIDDLE);
-    }
+    /* 页面标题已由顶栏绘制，这里只放说明与主按钮 */
+    gfx_text(g, rect(body.x, body.y + 2.0f, body.w - 170.0f, 40.0f),
+             tr("添加服务器根目录或 plugins 目录，自动识别插件位置"),
+             th.text_dim, 12.0f * th.font_scale, 400, ALIGN_LEFT, VALIGN_MIDDLE);
     if (ui_button(u, "srv_add", rect(body.x + body.w - 140.0f, body.y + 2.0f, 140.0f, 40.0f),
                   tr("添加服务器"), BTN_PRIMARY)) {
         srv_pick();

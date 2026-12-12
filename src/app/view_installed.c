@@ -97,13 +97,7 @@ void view_installed(Ui* u)
         if (app.installed[i].update) updates++;
     }
 
-    /* 顶部一行 */
-    {
-        char head[96];
-        snprintf(head, sizeof(head), "%s %d %s", tr("已安装"), app.installed_n, tr("个插件"));
-        gfx_text(g, rect(body.x, body.y, body.w - 280.0f, 40.0f), head,
-                 th.text, 16.0f * th.font_scale, 700, ALIGN_LEFT, VALIGN_MIDDLE);
-    }
+    /* 页面标题已由顶栏绘制，这里只放操作按钮 */
     if (ui_button(u, "inst_check", rect(body.x + body.w - 130.0f, body.y + 2.0f, 130.0f, 40.0f),
                   tr("一键更新"), updates > 0 ? BTN_PRIMARY : BTN_DISABLED)) {
         if (updates > 0) app_update_all();

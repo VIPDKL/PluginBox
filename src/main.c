@@ -165,7 +165,7 @@ static void clear_events(void)
     s_events.has_text_clip = 0;
 }
 
-static void render(void)
+static void render_impl(void)
 {
     if (!s_gfx || !s_ui) return;
     s_in = s_events;
@@ -178,6 +178,11 @@ static void render(void)
     ui_frame_end(s_ui);
     gfx_end(s_gfx);
     clear_events();
+}
+
+static void render(void)
+{
+    render_impl();
 }
 
 void pb_view_size(float* w, float* h)
@@ -421,15 +426,23 @@ static LRESULT CALLBACK wnd_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
     return DefWindowProcW(h, msg, wp, lp);
 }
 
-int WINAPI wWinMain(HINSTANCE hi, HINSTANCE prev, PWSTR cmd, int show)
+/* 未处理异常兜底，写日志并提示，避免静默退出 */
+static LONG WINAPI crash_filter(EXCEPTION_POINTERS* ep)
+{
+    unsigned long code = ep && ep->ExceptionRecord ? ep->ExceptionRecord->ExceptionCode : 0;
+    pb_log("unhandled exception code=0x%08lX", code);
+    MessageBoxW(NULL, L"PluginBox 遇到异常即将退出，日志位于 %APPDATA%\\PluginBox\\logs\\app.log",
+                L"PluginBox", MB_OK | MB_ICONERROR);
+    return EXCEPTION_EXECUTE_HANDLER;
+}
+
+static int pb_main(HINSTANCE hi, int show)
 {
     WNDCLASSEXW wc;
     MSG msg;
     int w, h, sw, sh;
-    (void)prev;
-    (void)cmd;
-
     setvbuf(stdout, NULL, _IONBF, 0);
+    SetUnhandledExceptionFilter(crash_filter);
     s_events.mouse_x = -1000;
     s_events.mouse_y = -1000;
     s_events.mouse_down = 0;
@@ -494,4 +507,12 @@ int WINAPI wWinMain(HINSTANCE hi, HINSTANCE prev, PWSTR cmd, int show)
     (void)s_inited;
     OleUninitialize();
     return 0;
+}
+
+/* 入口：异常由 crash_filter 兜底 */
+int WINAPI wWinMain(HINSTANCE hi, HINSTANCE prev, PWSTR cmd, int show)
+{
+    (void)prev;
+    (void)cmd;
+    return pb_main(hi, show);
 }

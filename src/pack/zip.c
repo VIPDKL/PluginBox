@@ -1215,7 +1215,7 @@ int zip_read_file(const char* zip_path, const char* entry, Buf* out)
         pb_set_error("不支持的压缩方法 %u：%s", (unsigned)hit->method, entry);
         goto done;
     }
-    if (hit->usize > PB_ZIP_MAX_ENTRY) {
+    if (hit->usize > PB_ZIP_MAX_ENTRY || hit->csize > PB_ZIP_MAX_ENTRY) {
         pb_set_error("条目过大：%s", entry);
         goto done;
     }

@@ -59,9 +59,7 @@ struct Gfx {
     std::wstring wbuf;
 };
 
-/* ------------------------------------------------------------------ */
 /* GDI+ 全局生命周期（引用计数）                                       */
-/* ------------------------------------------------------------------ */
 
 static int       g_refs  = 0;
 static ULONG_PTR g_token = 0;
@@ -91,9 +89,7 @@ static void gp_shutdown(void)
     }
 }
 
-/* ------------------------------------------------------------------ */
 /* 基础转换                                                            */
-/* ------------------------------------------------------------------ */
 
 static inline gp::Color gc(uint32_t c)
 {
@@ -119,9 +115,7 @@ static void utf8_to_wide(const char* s, std::wstring& out)
     MultiByteToWideChar(CP_UTF8, 0, s, len, &out[0], n);
 }
 
-/* ------------------------------------------------------------------ */
 /* 圆角路径                                                            */
-/* ------------------------------------------------------------------ */
 
 static void path_round(gp::GraphicsPath& path, gp::RectF r, float rad)
 {
@@ -183,9 +177,7 @@ static void path_round4(gp::GraphicsPath& path, gp::RectF r,
     path.CloseFigure();
 }
 
-/* ------------------------------------------------------------------ */
 /* 缓存：Pen / Brush / Font                                            */
-/* ------------------------------------------------------------------ */
 
 static void pen_reset(Gfx* g);
 static void brush_reset(Gfx* g);
@@ -279,9 +271,7 @@ static void font_reset(Gfx* g)
     g->fonts.clear();
 }
 
-/* ------------------------------------------------------------------ */
 /* 离屏表面                                                            */
-/* ------------------------------------------------------------------ */
 
 static void surface_free(Gfx* g)
 {
@@ -366,9 +356,7 @@ static bool surface_make(Gfx* g)
     return true;
 }
 
-/* ------------------------------------------------------------------ */
 /* 内部绘制小工具                                                      */
-/* ------------------------------------------------------------------ */
 
 static void fill_round(Gfx* g, gp::RectF r, uint32_t color, float rad)
 {
@@ -394,9 +382,7 @@ static void stroke_round(Gfx* g, gp::RectF r, uint32_t color, float rad, float w
     if (path.GetPointCount() > 0) g->gr->DrawPath(p, &path);
 }
 
-/* ------------------------------------------------------------------ */
 /* 矩形工具（头文件）                                                  */
-/* ------------------------------------------------------------------ */
 
 extern "C" {
 
@@ -437,9 +423,7 @@ int rect_hit(Rect r, float x, float y)
     return (x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h) ? 1 : 0;
 }
 
-/* ------------------------------------------------------------------ */
 /* 生命周期                                                            */
-/* ------------------------------------------------------------------ */
 
 Gfx* gfx_create(void* hwnd, int w, int h)
 {
@@ -486,9 +470,7 @@ int gfx_width(Gfx* g)  { return g ? g->w : 0; }
 int gfx_height(Gfx* g) { return g ? g->h : 0; }
 void* gfx_hwnd(Gfx* g) { return g ? (void*)g->hwnd : NULL; }
 
-/* ------------------------------------------------------------------ */
 /* 帧                                                                  */
-/* ------------------------------------------------------------------ */
 
 HDC gfx_begin(Gfx* g, uint32_t clear_color)
 {
@@ -547,9 +529,7 @@ void gfx_sync(Gfx* g)
     if (g && g->gr) g->gr->Flush(gp::FlushIntentionSync);
 }
 
-/* ------------------------------------------------------------------ */
 /* 形状                                                                */
-/* ------------------------------------------------------------------ */
 
 void gfx_fill(Gfx* g, Rect r, uint32_t color, float radius)
 {
@@ -688,9 +668,7 @@ void gfx_triangle(Gfx* g, float cx, float cy, float size, int dir, uint32_t colo
     g->gr->FillPolygon(brush_of(g, color), p, 3);
 }
 
-/* ------------------------------------------------------------------ */
 /* 裁剪                                                                */
-/* ------------------------------------------------------------------ */
 
 void gfx_push_clip(Gfx* g, Rect r)
 {
@@ -749,9 +727,7 @@ void gfx_pop_clip(Gfx* g)
     }
 }
 
-/* ------------------------------------------------------------------ */
 /* 图标：全部纯矢量，坐标以 box 中心为原点、边长 s 为单位               */
-/* ------------------------------------------------------------------ */
 
 void gfx_icon(Gfx* g, int icon, Rect box, uint32_t color)
 {
@@ -1089,9 +1065,7 @@ void gfx_icon(Gfx* g, int icon, Rect box, uint32_t color)
     }
 }
 
-/* ------------------------------------------------------------------ */
 /* 文字（GDI）                                                         */
-/* ------------------------------------------------------------------ */
 
 static HFONT text_begin(Gfx* g, uint32_t color, float size, int weight)
 {

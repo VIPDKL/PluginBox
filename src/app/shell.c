@@ -260,6 +260,13 @@ static void draw_detail(Ui* u, Gfx* g, Rect win)
     gfx_stroke(g, card, th.border, (float)th.radius_win, 1.0f);
     gfx_text(g, rect(card.x + 28, card.y + 24, card.w - 100, 30), p->name, th.text, 20, 700, ALIGN_LEFT, VALIGN_TOP);
     {
+        const char* cn = app_plugin_cn(p->name);
+        if (cn) {
+            gfx_text_ellipsis(g, rect(card.x + 28 + gfx_text_width(g, p->name, 20, 700) + 12,
+                                      card.y + 26, 160, 26), cn, th.accent, 13, 600, ALIGN_LEFT);
+        }
+    }
+    {
         char meta[400];
         char sz[32];
         app_fmt_size(p->size, sz, sizeof(sz));
@@ -480,7 +487,7 @@ void view_decl(Ui* u)
     gfx_gradient_v(g, rect(card.x + 32, card.y + 30, 44, 44), 0xFF6AA8FF, 0xFF2F7BFF, 12);
     gfx_icon(g, ICON_BOX, rect(card.x + 43, card.y + 41, 22, 22), 0xFFFFFFFFu);
     gfx_text(g, rect(card.x + 90, card.y + 30, 400, 28), PB_APP_CN, th.text, 21, 700, ALIGN_LEFT, VALIGN_TOP);
-    gfx_text(g, rect(card.x + 90, card.y + 58, 400, 18), "PluginBox 1.0.0", th.text_dim, 12, 400, ALIGN_LEFT, VALIGN_TOP);
+    gfx_text(g, rect(card.x + 90, card.y + 58, 400, 18), "PluginBox 1.0.1", th.text_dim, 12, 400, ALIGN_LEFT, VALIGN_TOP);
     gfx_fill(g, rect(card.x + 32, card.y + 96, card.w - 64, 1), th.divider, 0);
     {
         Rect vr = rect(card.x + 32, card.y + 112, card.w - 64, 300);

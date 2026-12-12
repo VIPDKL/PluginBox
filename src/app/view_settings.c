@@ -85,6 +85,7 @@ static const char* set_theme_name(int id)
 {
     if (id == THEME_MATERIAL) return "Material";
     if (id == THEME_CUSTOM) return tr("自定义");
+    if (id == THEME_AUTO) return theme_system_dark() ? tr("跟随系统（深色）") : tr("跟随系统（浅色）");
     return "Miuix";
 }
 
@@ -125,22 +126,30 @@ static float set_total_h(void)
 /* 外观分区 */
 static float set_draw_look(Ui* u, Gfx* g, Rect body, float y)
 {
-    const char* items[3];
-    int sel = app.theme;
+    const char* items[4];
+    int sel;
+    int cur;
     float cy = y + SEC_HEAD_H;
-    char hint[96];
+    char hint[128];
+    static const int theme_of_index[4] = { THEME_AUTO, THEME_MATERIAL, THEME_MIUIX, THEME_CUSTOM };
 
     set_card(g, body, y, H_LOOK);
     set_title(g, body, y + SEC_PAD, tr("外观"));
 
-    items[0] = "Material";
-    items[1] = "Miuix";
-    items[2] = tr("自定义");
+    items[0] = tr("跟随系统");
+    items[1] = "Material";
+    items[2] = "Miuix";
+    items[3] = tr("自定义");
+    cur = 2;
+    if (app.theme == THEME_AUTO) cur = 0;
+    else if (app.theme == THEME_MATERIAL) cur = 1;
+    else if (app.theme == THEME_CUSTOM) cur = 3;
+    sel = cur;
     if (set_vis(body, cy, SEC_ROW_H)) {
-        Rect r = rect(body.x + SEC_PAD, cy + 4.0f, 300.0f, 36.0f);
-        ui_segment(u, "set_theme", r, items, 3, &sel);
-        if (sel != app.theme) {
-            app_set_theme(sel);      /* 内部已保存配置 */
+        Rect r = rect(body.x + SEC_PAD, cy + 4.0f, 380.0f, 36.0f);
+        ui_segment(u, "set_theme", r, items, 4, &sel);
+        if (sel != cur) {
+            app_set_theme(theme_of_index[sel & 3]);   /* 内部已保存配置 */
         }
     }
 

@@ -20,3 +20,6 @@ Thumbs.db
 # 本地缓存
 /tmp/
 *.log
+
+# 本地测试脚本不入库
+tests/

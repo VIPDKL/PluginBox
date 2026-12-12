@@ -203,6 +203,8 @@ void app_set_lang(int lang);
 void app_set_theme(int id);
 void app_reset_all(void);
 void app_fmt_size(long long n, char* out, int cap);
+/* 常见插件中文名，没有对应项返回 NULL */
+const char* app_plugin_cn(const char* name);
 int  app_source_kind_of(const Source* s);
 /* 窗口客户区逻辑尺寸，由 main.c 提供 */
 void pb_view_size(float* w, float* h);

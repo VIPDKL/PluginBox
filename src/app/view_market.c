@@ -93,6 +93,16 @@ void view_market(Ui* u)
     int cat_count = 0;
     const char* const* cats = app_categories(&cat_count);
 
+    /* 加载期间绝不遍历插件数组，后台线程可能在扩容 */
+    if (app.loading) {
+        Rect tip = rect(body.x, body.y + body.h * 0.38f, body.w, 100.0f);
+        char buf[160];
+        gfx_arc(g, rect(tip.x + tip.w / 2 - 20, tip.y - 34, 40, 40), 0, 300, th.accent, 3.0f);
+        snprintf(buf, sizeof(buf), "%s %d %s", tr("正在加载插件源"), app.plugin_n, tr("个插件"));
+        gfx_text(g, rect(tip.x, tip.y + 20, tip.w, 24), buf, th.text_dim, 13, 400, ALIGN_CENTER, VALIGN_TOP);
+        gfx_text(g, rect(tip.x, tip.y + 46, tip.w, 20), tr("首次加载需要几秒"), th.text_faint, 11, 400, ALIGN_CENTER, VALIGN_TOP);
+        return;
+    }
     sort_items[0] = tr("默认排序");
     sort_items[1] = tr("按名称");
     sort_items[2] = tr("已安装优先");
@@ -190,9 +200,12 @@ void view_market(Ui* u)
 
         gfx_text_ellipsis(g, rect(c.x + 64, c.y + 14, c.w - 80, 22), p->name, th.text, 15, 700, ALIGN_LEFT);
         {
-            char meta[160];
-            snprintf(meta, sizeof(meta), "%s", p->author[0] ? p->author : tr("未知作者"));
-            gfx_text_ellipsis(g, rect(c.x + 64, c.y + 36, c.w - 80, 18), meta, th.text_dim, 11, 400, ALIGN_LEFT);
+            const char* cn = app_plugin_cn(p->name);
+            char meta[200];
+            if (cn) snprintf(meta, sizeof(meta), "%s · %s", p->author[0] ? p->author : tr("未知作者"), cn);
+            else snprintf(meta, sizeof(meta), "%s", p->author[0] ? p->author : tr("未知作者"));
+            gfx_text_ellipsis(g, rect(c.x + 64, c.y + 36, c.w - 80, 18), meta,
+                              cn ? th.accent : th.text_dim, 11, 400, ALIGN_LEFT);
         }
         {
             char sz[24];

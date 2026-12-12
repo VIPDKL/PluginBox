@@ -100,6 +100,38 @@ static int url_is_abs(const char* s)
 }
 
 /* GET 并解析 JSON。code 可为空，用于回传 HTTP 状态码 */
+/* raw.githubusercontent.com 换成 jsdelivr 镜像，便于国内网络访问 */
+static int mirror_url(const char* url, char* out, int cap)
+{
+    static const char* host = "raw.githubusercontent.com/";
+    const char* p;
+    const char* s1;
+    const char* s2;
+    int n;
+
+    if (!url) return 0;
+    p = strstr(url, host);
+    if (!p) return 0;
+    p += strlen(host);
+    s1 = strchr(p, '/');
+    if (!s1) return 0;
+    s2 = strchr(s1 + 1, '/');
+    if (!s2) return 0;
+    n = snprintf(out, (size_t)cap, "https://cdn.jsdelivr.net/gh/");
+    if (n <= 0 || n >= cap) return 0;
+    {
+        int len = (int)(s2 - p);
+        if (n + len + 2 >= cap) return 0;
+        memcpy(out + n, p, (size_t)len);
+        n += len;
+    }
+    out[n++] = '@';
+    out[n] = 0;
+    if (n + (int)strlen(s2 + 1) + 1 >= cap) return 0;
+    snprintf(out + n, (size_t)(cap - n), "%s", s2 + 1);
+    return 1;
+}
+
 static JVal* get_json(const char* url, const char* headers, char* err, int errlen,
                       int* code)
 {
@@ -121,10 +153,20 @@ static JVal* get_json(const char* url, const char* headers, char* err, int errle
     }
     http_resp_init(&r);
     if (http_get(url, headers, &r, perr, sizeof(perr)) != 0) {
-        snprintf(err, (size_t)errlen, "%s", perr[0] ? perr : "网络请求失败");
+        char murl[900];
         http_resp_free(&r);
+        /* 直连 GitHub 失败时自动换 jsdelivr 镜像重试一次 */
+        if (mirror_url(url, murl, (int)sizeof(murl))) {
+            http_resp_init(&r);
+            if (http_get(murl, headers, &r, perr, sizeof(perr)) == 0) {
+                goto got_response;
+            }
+            http_resp_free(&r);
+        }
+        snprintf(err, (size_t)errlen, "%s", perr[0] ? perr : "网络请求失败");
         return NULL;
     }
+got_response:
     if (code) {
         *code = r.code;
     }

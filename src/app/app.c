@@ -25,7 +25,7 @@ static const BuiltinSource k_builtin[] = {
     { "Hangar Paper",     "https://hangar.papermc.io/api/v1/projects?limit=40&offset=0&platform=PAPER", "hangar" },
     { "Hangar Velocity",  "https://hangar.papermc.io/api/v1/projects?limit=40&offset=0&platform=VELOCITY", "hangar" },
     { "Hangar Waterfall", "https://hangar.papermc.io/api/v1/projects?limit=40&offset=0&platform=WATERFALL", "hangar" },
-    { "PluginBox 精选",    "https://raw.githubusercontent.com/VIPDKL/PluginBox/main/registry/index.json", "pb" },
+    { "PluginBox 精选",    "https://cdn.jsdelivr.net/gh/VIPDKL/PluginBox@main/registry/index.json", "pb" },
     { "GitHub 基岩版",     "https://api.github.com/search/repositories?q=topic%3Apocketmine-plugin&sort=stars&per_page=30", "github" }
 };
 
@@ -392,6 +392,7 @@ int app_trusted_source_count(void)
 }
 
 /* 分类聚合 */
+static char g_cat_store[32][48];
 static const char* g_cats[32];
 static int g_cat_n;
 
@@ -404,7 +405,11 @@ void app_rebuild_categories(void)
         int j, dup = 0;
         if (!c[0]) continue;
         for (j = 0; j < g_cat_n; j++) if (strcmp(g_cats[j], c) == 0) { dup = 1; break; }
-        if (!dup) g_cats[g_cat_n++] = c;
+        if (!dup) {
+            snprintf(g_cat_store[g_cat_n], sizeof(g_cat_store[0]), "%s", c);
+            g_cats[g_cat_n] = g_cat_store[g_cat_n];
+            g_cat_n++;
+        }
     }
 }
 
@@ -635,6 +640,10 @@ void app_install(int plugin_idx, int server_idx)
     int i;
     HANDLE th;
     if (plugin_idx < 0 || plugin_idx >= app.plugin_n) return;
+    if (app.loading) {
+        app_toast(tr("正在加载插件源，请稍后"), 2);
+        return;
+    }
     if (app.server_n <= 0) {
         app_toast(tr("请先添加服务器目录"), 3);
         return;
@@ -694,6 +703,11 @@ void app_install_cart(void)
 int app_pick_target_server(int plugin_idx, int silent)
 {
     (void)silent;
+    if (app.loading) {
+        app_toast(tr("正在加载插件源，请稍后"), 2);
+        return -1;
+    }
+    if (plugin_idx < 0 || plugin_idx >= app.plugin_n) return -1;
     if (app.server_n == 0) {
         app_toast(tr("请先添加服务器目录"), 3);
         return -1;
@@ -740,6 +754,7 @@ static void installed_push(InstalledItem** arr, int* n, int* cap)
 void app_scan_installed(void)
 {
     int si, pi;
+    app_plugin_lock();
     for (pi = 0; pi < app.plugin_n; pi++) {
         app.plugins[pi].state = 0;
         app.plugins[pi].inst_ver[0] = 0;
@@ -796,6 +811,7 @@ void app_scan_installed(void)
     if (app.installed_n > 0) {
         app.updates_checked = 1;
     }
+    app_plugin_unlock();
 }
 
 int app_plugin_needs_update(const Plugin* p)
@@ -926,7 +942,7 @@ void cfg_load(void)
     buf_init(&b);
     /* 默认值 */
     app.lang = 0;
-    app.theme = THEME_MIUIX;
+    app.theme = THEME_AUTO;
     app.custom_dark = 0;
     app.custom_accent = 0x2F7BFF;
     app.custom_radius = 18.0f;
@@ -983,7 +999,12 @@ void cfg_load(void)
                     memset(&app.sources[app.source_n], 0, sizeof(Source));
                     snprintf(app.sources[app.source_n].name, sizeof(app.sources[0].name), "%s",
                              json_str(json_get(o, "name"), "source"));
-                    snprintf(app.sources[app.source_n].url, sizeof(app.sources[0].url), "%s", u);
+                    if (strstr(u, "raw.githubusercontent.com/VIPDKL/PluginBox")) {
+                        snprintf(app.sources[app.source_n].url, sizeof(app.sources[0].url),
+                                 "%s", "https://cdn.jsdelivr.net/gh/VIPDKL/PluginBox@main/registry/index.json");
+                    } else {
+                        snprintf(app.sources[app.source_n].url, sizeof(app.sources[0].url), "%s", u);
+                    }
                     app.sources[app.source_n].enabled = json_int(json_get(o, "enabled"), 1);
                     app.sources[app.source_n].builtin = json_int(json_get(o, "builtin"), 0);
                     app.sources[app.source_n].status = ST_NONE;
@@ -1052,6 +1073,8 @@ void app_shutdown(void)
 void app_tick(void)
 {
     static double last;
+    static double theme_check;
+    static int last_dark = -1;
     double now = (double)GetTickCount64() / 1000.0;
     float dt = last > 0 ? (float)(now - last) : 0.016f;
     int i, active_jobs = 0;
@@ -1059,6 +1082,15 @@ void app_tick(void)
     if (dt > 0.2f) dt = 0.2f;
     last = now;
     app.now = now;
+    if (app.theme == THEME_AUTO && now - theme_check > 2.0) {
+        int dark;
+        theme_check = now;
+        dark = theme_system_dark();
+        if (dark != last_dark) {
+            last_dark = dark;
+            theme_set(THEME_AUTO);
+        }
+    }
     if (app.fade < 1.0f) {
         app.fade += dt * 4.0f;
         if (app.fade > 1.0f) app.fade = 1.0f;

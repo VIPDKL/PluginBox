@@ -11,7 +11,8 @@ extern "C" {
 enum {
     THEME_MATERIAL = 0,
     THEME_MIUIX    = 1,
-    THEME_CUSTOM   = 2
+    THEME_CUSTOM   = 2,
+    THEME_AUTO     = 3
 };
 
 typedef struct Theme {
@@ -61,6 +62,8 @@ void theme_set(int id);
 int  theme_id(void);
 /* 自定义主题：dark 0/1，accent 主色，radius 基础圆角，scale 字体缩放 */
 void theme_set_custom(int dark, uint32_t accent, float radius, float scale);
+/* 读取系统应用主题，返回 1 表示系统处于深色模式 */
+int  theme_system_dark(void);
 
 #ifdef __cplusplus
 }

@@ -6,6 +6,7 @@
  *   - th 是全局唯一实例，主程序直接读 th.xxx 取色。
  */
 #include "theme.h"
+#include <windows.h>
 
 /* 内置主题：MIUIX（浅色 HyperOS 风，默认）                            */
 static const Theme k_miuix = {
@@ -105,8 +106,30 @@ static uint32_t blend(uint32_t bg, uint32_t fg, float t)
 
 /* 对外接口                                                            */
 
+int theme_system_dark(void)
+{
+    HKEY key;
+    DWORD value = 1;
+    DWORD size = sizeof(value);
+    LONG rc;
+    rc = RegOpenKeyExW(HKEY_CURRENT_USER,
+                       L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
+                       0, KEY_READ, &key);
+    if (rc != ERROR_SUCCESS) return 0;
+    rc = RegQueryValueExW(key, L"AppsUseLightTheme", NULL, NULL, (LPBYTE)&value, &size);
+    RegCloseKey(key);
+    if (rc != ERROR_SUCCESS) return 0;
+    return value == 0;
+}
+
 void theme_set(int id)
 {
+    if (id == THEME_AUTO) {
+        int dark = theme_system_dark();
+        memcpy(&th, dark ? &k_material : &k_miuix, sizeof(Theme));
+        g_theme_id = THEME_AUTO;
+        return;
+    }
     if (id == THEME_MATERIAL) {
         memcpy(&th, &k_material, sizeof(Theme));
         g_theme_id = THEME_MATERIAL;

@@ -93,8 +93,8 @@ void view_market(Ui* u)
     int cat_count = 0;
     const char* const* cats = app_categories(&cat_count);
 
-    /* 加载期间绝不遍历插件数组，后台线程可能在扩容 */
-    if (app.loading) {
+    /* 首次加载才占满整页；追加加载时保留列表，避免界面像卡死 */
+    if (app.loading && app.plugin_n == 0) {
         Rect tip = rect(body.x, body.y + body.h * 0.38f, body.w, 100.0f);
         char buf[160];
         gfx_arc(g, rect(tip.x + tip.w / 2 - 20, tip.y - 34, 40, 40), 0, 300, th.accent, 3.0f);
@@ -103,6 +103,7 @@ void view_market(Ui* u)
         gfx_text(g, rect(tip.x, tip.y + 46, tip.w, 20), tr("首次加载需要几秒"), th.text_faint, 11, 400, ALIGN_CENTER, VALIGN_TOP);
         return;
     }
+    if (app.loading) app_plugin_lock();
     sort_items[0] = tr("默认排序");
     sort_items[1] = tr("按名称");
     sort_items[2] = tr("已安装优先");
@@ -152,6 +153,14 @@ void view_market(Ui* u)
             }
         }
         {
+            Rect more = rect(bar.x + bar.w - 520, bar.y + 4, 92, 32);
+            if (ui_button(u, "market_more", more,
+                          app.loading ? tr("加载中") : tr("加载更多"),
+                          app.loading ? BTN_DISABLED : BTN_SOFT)) {
+                app_fetch_more();
+            }
+        }
+        {
             Rect only = rect(bar.x + bar.w - 420, bar.y + 8, 116, 24);
             ui_checkbox(u, "market_only", only, tr("只看已安装"), &app.only_installed);
         }
@@ -162,7 +171,7 @@ void view_market(Ui* u)
     n = build_order();
     {
         int rows = (n + cols - 1) / cols;
-        content_h = rows > 0 ? rows * (card_h + gap) + 56.0f : 0.0f;
+        content_h = rows > 0 ? rows * (card_h + gap) : 0.0f;
     }
     max_scroll = content_h - view_h;
     if (max_scroll < 0) max_scroll = 0;
@@ -265,16 +274,6 @@ void view_market(Ui* u)
     }
     gfx_pop_clip(g);
 
-    if (n > 0) {
-        Rect more = rect(body.x, grid_y + content_h - 48.0f - app.scroll_market, body.w - 14.0f, 44.0f);
-        if (more.y + more.h > grid_y && more.y < grid_y + view_h) {
-            gfx_push_clip(g, rect(body.x, grid_y, body.w - 14.0f, view_h));
-            if (ui_button(u, "market_more", more, tr("加载更多"), BTN_SOFT)) {
-                app_fetch_more();
-            }
-            gfx_pop_clip(g);
-        }
-    }
     if (n == 0) {
         Rect nr = rect(body.x, grid_y + view_h / 2 - 40, body.w, 80);
         if (app.loading) {
@@ -294,5 +293,6 @@ void view_market(Ui* u)
                                          rect(body.x + body.w - 10, grid_y, 10, view_h),
                                          content_h, view_h, app.scroll_market);
     }
+    if (app.loading) app_plugin_unlock();
     (void)x;
 }

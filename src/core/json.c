@@ -25,12 +25,30 @@ static void jerr(JParse* p, const char* msg)
     if (p->errlen > 0) p->err[p->errlen - 1] = 0;
 }
 
+/* 跳过空白，同时兼容行注释与块注释这类非标准写法 */
 static void jskip_ws(JParse* p)
 {
-    while (p->pos < p->len) {
-        char c = p->s[p->pos];
-        if (c != ' ' && c != '\t' && c != '\r' && c != '\n') break;
-        p->pos++;
+    for (;;) {
+        while (p->pos < p->len) {
+            char c = p->s[p->pos];
+            if (c != ' ' && c != '\t' && c != '\r' && c != '\n') break;
+            p->pos++;
+        }
+        if (p->pos + 1 < p->len && p->s[p->pos] == '/' && p->s[p->pos + 1] == '/') {
+            p->pos += 2;
+            while (p->pos < p->len && p->s[p->pos] != '\n') p->pos++;
+            continue;
+        }
+        if (p->pos + 1 < p->len && p->s[p->pos] == '/' && p->s[p->pos + 1] == '*') {
+            p->pos += 2;
+            while (p->pos + 1 < p->len &&
+                   !(p->s[p->pos] == '*' && p->s[p->pos + 1] == '/')) {
+                p->pos++;
+            }
+            if (p->pos + 1 < p->len) p->pos += 2;
+            continue;
+        }
+        break;
     }
 }
 
@@ -269,6 +287,13 @@ static JVal* jparse_array(JParse* p)
         jskip_ws(p);
         if (p->pos < p->len && p->s[p->pos] == ',') {
             p->pos++;
+            jskip_ws(p);
+            /* 允许尾随逗号 */
+            if (p->pos < p->len && p->s[p->pos] == ']') {
+                p->pos++;
+                p->depth--;
+                return a;
+            }
             continue;
         }
         if (p->pos < p->len && p->s[p->pos] == ']') {
@@ -327,6 +352,11 @@ static JVal* jparse_object(JParse* p)
         jskip_ws(p);
         if (p->pos < p->len && p->s[p->pos] == ',') {
             p->pos++;
+            jskip_ws(p);
+            if (p->pos < p->len && p->s[p->pos] == '}') {
+                p->pos++;
+                return o;
+            }
             continue;
         }
         if (p->pos < p->len && p->s[p->pos] == '}') {

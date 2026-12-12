@@ -24,6 +24,9 @@ static const BuiltinSource k_builtin[] = {
     { "Modrinth Folia",   "https://api.modrinth.com/v2/search?limit=100&index=downloads&facets=%5B%5B%22project_type%3Aplugin%22%5D%2C%5B%22categories%3Afolia%22%5D%5D", "modrinth" },
     { "Modrinth Bukkit",  "https://api.modrinth.com/v2/search?limit=100&index=downloads&facets=%5B%5B%22project_type%3Aplugin%22%5D%2C%5B%22categories%3Abukkit%22%5D%5D", "modrinth" },
     { "Modrinth 热门",    "https://api.modrinth.com/v2/search?limit=100&index=downloads&facets=%5B%5B%22project_type%3Aplugin%22%5D%5D", "modrinth" },
+    { "Modrinth 经济",    "https://api.modrinth.com/v2/search?limit=100&index=downloads&facets=%5B%5B%22project_type%3Aplugin%22%5D%2C%5B%22categories%3Aeconomy%22%5D%5D", "modrinth" },
+    { "Modrinth 冒险",    "https://api.modrinth.com/v2/search?limit=100&index=downloads&facets=%5B%5B%22project_type%3Aplugin%22%5D%2C%5B%22categories%3Aadventure%22%5D%5D", "modrinth" },
+    { "Modrinth 管理",    "https://api.modrinth.com/v2/search?limit=100&index=downloads&facets=%5B%5B%22project_type%3Aplugin%22%5D%2C%5B%22categories%3Amanagement%22%5D%5D", "modrinth" },
     { "Hangar Paper",     "https://hangar.papermc.io/api/v1/projects?limit=50&offset=0&platform=PAPER", "hangar" },
     { "Hangar Velocity",  "https://hangar.papermc.io/api/v1/projects?limit=50&offset=0&platform=VELOCITY", "hangar" },
     { "Hangar Waterfall", "https://hangar.papermc.io/api/v1/projects?limit=50&offset=0&platform=WATERFALL", "hangar" },
@@ -534,6 +537,7 @@ static DWORD WINAPI fetch_thread(LPVOID param)
     if (idx >= 0 && idx < app.source_n) {
         r = source_fetch(idx);
         if (gen != app_fetch_generation()) {
+            if (app.sources[idx].status == ST_LOADING) app.sources[idx].status = ST_NONE;
             InterlockedDecrement(&g_fetch_left);
             return 0;
         }
@@ -579,21 +583,37 @@ void app_fetch_all_sources(void)
     }
     app.loading = 1;
     app.busy = 1;
-    for (i = 0; i < app.source_n; i++) {
-        if (!app.sources[i].enabled) {
-            app.sources[i].status = ST_NONE;
-            continue;
+    app.fetch_started = (double)GetTickCount64() / 1000.0;
+    {
+        int pass;
+        /* 两轮：先拉带图标的源（Modrinth、Hangar、GitHub），再拉自定义源 */
+        for (pass = 0; pass < 2; pass++) {
+            for (i = 0; i < app.source_n; i++) {
+                int kind;
+                if (!app.sources[i].enabled) {
+                    app.sources[i].status = ST_NONE;
+                    continue;
+                }
+                if (app.sources[i].status == ST_LOADING) continue;
+                kind = app_source_kind(&app.sources[i]);
+                if (pass == 0 && kind == 0) continue;
+                if (pass == 1 && kind != 0) continue;
+                app.sources[i].status = ST_LOADING;
+                app.sources[i].count = 0;
+                app.sources[i].msg[0] = 0;
+                InterlockedIncrement(&g_fetch_left);
+                {
+                    HANDLE th = CreateThread(NULL, 0, fetch_thread, (LPVOID)(INT_PTR)i, 0, NULL);
+                    if (th) {
+                        CloseHandle(th);
+                        started++;
+                    } else {
+                        InterlockedDecrement(&g_fetch_left);
+                        app.sources[i].status = ST_FAIL;
+                    }
+                }
+            }
         }
-        app.sources[i].status = ST_LOADING;
-        app.sources[i].count = 0;
-        app.sources[i].msg[0] = 0;
-        InterlockedIncrement(&g_fetch_left);
-        {
-            HANDLE th = CreateThread(NULL, 0, fetch_thread, (LPVOID)(INT_PTR)i, 0, NULL);
-            if (th) CloseHandle(th);
-            else InterlockedDecrement(&g_fetch_left);
-        }
-        started++;
     }
     if (started == 0) {
         app.loading = 0;
@@ -617,13 +637,19 @@ void app_fetch_more(void)
         app.sources[i].status = ST_LOADING;
         InterlockedIncrement(&g_fetch_left);
         th = CreateThread(NULL, 0, fetch_thread, (LPVOID)(INT_PTR)i, 0, NULL);
-        if (th) CloseHandle(th);
-        else InterlockedDecrement(&g_fetch_left);
-        started++;
+        if (th) {
+            CloseHandle(th);
+            started++;
+        } else {
+            InterlockedDecrement(&g_fetch_left);
+            app.sources[i].status = ST_FAIL;
+            snprintf(app.sources[i].msg, sizeof(app.sources[i].msg), "%s", tr("无法启动拉取线程"));
+        }
     }
     if (started > 0) {
         app.loading = 1;
         app.busy = 1;
+        app.fetch_started = (double)GetTickCount64() / 1000.0;
         app_status(tr("正在加载更多插件"));
     }
 }
@@ -1176,6 +1202,7 @@ void app_init(void)
     g_lock_ready = 1;
     InitializeCriticalSection(&g_icon_lock);
     g_icon_lock_ready = 1;
+    app_translate_init();
     g_initialized = 1;
     app.detail = -1;
     app.pick_plugin = -1;
@@ -1250,6 +1277,18 @@ void app_tick(void)
                 total++;
                 if (app.sources[i].status == ST_LOADING) pending++;
             }
+        }
+        if (pending > 0 && app.fetch_started > 0 && now - app.fetch_started > 30.0) {
+            /* 超时兜底：网络卡住时不能让界面永远停在加载中 */
+            for (i = 0; i < app.source_n; i++) {
+                if (app.sources[i].status == ST_LOADING) {
+                    app.sources[i].status = ST_FAIL;
+                    snprintf(app.sources[i].msg, sizeof(app.sources[i].msg), "%s", tr("加载超时"));
+                }
+            }
+            pending = 0;
+            InterlockedExchange(&g_fetch_left, 0);
+            app_toast(tr("部分插件源加载超时"), 2);
         }
         if (pending == 0) {
             char buf[160];

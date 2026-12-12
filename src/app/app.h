@@ -125,6 +125,7 @@ typedef struct App {
     InstalledItem* installed; int installed_n; int installed_cap;
     int    loading;
     int    loaded_once;
+    double fetch_started;
     int    fetch_gen;
 
     int   cart[PB_MAX_CART]; int cart_n;
@@ -211,6 +212,9 @@ void app_fmt_size(long long n, char* out, int cap);
 const char* app_plugin_cn(const char* name);
 /* 插件图标缓存路径，未缓存时后台下载并返回 NULL */
 const char* app_icon_path(const char* url);
+/* 插件描述翻译：命中缓存返回译文，否则触发后台翻译并返回 NULL */
+const char* app_translate_text(const char* text);
+void app_translate_init(void);
 int  app_source_kind_of(const Source* s);
 /* 窗口客户区逻辑尺寸，由 main.c 提供 */
 void pb_view_size(float* w, float* h);

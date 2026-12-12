@@ -17,8 +17,11 @@ jobs:
 
       - name: 安装交叉编译工具链
         run: |
-          sudo apt-get update
-          sudo apt-get install -y mingw-w64 make python3
+          # 部分 runner 镜像里的微软或第三方源会返回 403，先移除避免拖垮 update
+          sudo rm -f /etc/apt/sources.list.d/*microsoft* /etc/apt/sources.list.d/*azure* || true
+          sudo sed -i '/packages\.microsoft\.com/d' /etc/apt/sources.list 2>/dev/null || true
+          sudo apt-get update -qq || true
+          sudo apt-get install -y --no-install-recommends mingw-w64 make python3
 
       - name: 生成图标
         run: python3 tools/make_icon.py src/res/icon.ico

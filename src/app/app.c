@@ -462,6 +462,11 @@ void app_fetch_all_sources(void)
     app_plugin_reset();
     app.plugin_n = 0;
     app.loaded_once = 0;
+    /* 刷新会让插件下标失效，先关掉依赖下标的界面状态 */
+    app.detail = -1;
+    app.pick_plugin = -1;
+    app.cart_n = 0;
+    app.cart_open = 0;
     app.loading = 1;
     app.busy = 1;
     for (i = 0; i < app.source_n; i++) {

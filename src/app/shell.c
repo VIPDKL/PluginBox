@@ -146,8 +146,9 @@ void app_draw_sidebar(Ui* u)
         int selected = (app.page == pages[i]);
         int hover;
         char key[32];
+        int clicked;
         snprintf(key, sizeof(key), "nav%d", i);
-        ui_invisible_button(u, key, r);
+        clicked = ui_invisible_button(u, key, r);
         hover = ui_hovered(u, key);
         if (selected) gfx_fill(g, r, th.accent_soft, 12);
         else if (hover) gfx_fill(g, r, th.chip, 12);
@@ -155,7 +156,7 @@ void app_draw_sidebar(Ui* u)
         gfx_icon(g, icons[i], rect(r.x + 14, r.y + 13, 18, 18), selected ? th.accent : th.text_dim);
         gfx_text(g, rect(r.x + 42, r.y, r.w - 50, item_h), names[i],
                  selected ? th.accent : th.text, 14, selected ? 600 : 400, ALIGN_LEFT, VALIGN_MIDDLE);
-        if (ui_invisible_button(u, key, r)) {
+        if (clicked) {
             if (!selected) {
                 app.page = pages[i];
                 app.cart_open = 0;
@@ -173,10 +174,10 @@ void app_draw_sidebar(Ui* u)
     {
         Rect link = rect(20, y + 40, PB_SIDEBAR_W - 40, 18);
         int hover;
-        ui_invisible_button(u, "repo_link", link);
+        int clicked = ui_invisible_button(u, "repo_link", link);
         hover = ui_hovered(u, "repo_link");
         gfx_text(g, link, "GitHub", hover ? th.accent : th.text_faint, 11, 400, ALIGN_LEFT, VALIGN_TOP);
-        if (ui_invisible_button(u, "repo_link", link)) {
+        if (clicked) {
             ShellExecuteW(NULL, L"open", L"https://github.com/VIPDKL/PluginBox", NULL, NULL, SW_SHOWNORMAL);
         }
     }
@@ -347,8 +348,9 @@ static void draw_pick_server(Ui* u, Gfx* g, Rect win)
     for (i = 0; i < shown; i++) {
         Rect r = rect(card.x + 22, card.y + 76 + i * 62, card.w - 44, 54);
         char key[32];
+        int clicked;
         snprintf(key, sizeof(key), "picksrv%d", i);
-        ui_invisible_button(u, key, r);
+        clicked = ui_invisible_button(u, key, r);
         if (ui_hovered(u, key)) gfx_fill(g, r, th.card_hover, 12);
         else gfx_fill(g, r, th.input_bg, 12);
         gfx_stroke(g, r, th.border, 12, 1.0f);
@@ -360,7 +362,7 @@ static void draw_pick_server(Ui* u, Gfx* g, Rect win)
         gfx_text(g, rect(r.x + r.w - 62, r.y + 18, 50, 18),
                  app.servers[i].kind == SRV_BEDROCK ? tr("基岩版") : tr("Java 版"),
                  th.text_dim, 11, 400, ALIGN_RIGHT, VALIGN_TOP);
-        if (ui_invisible_button(u, key, r)) {
+        if (clicked) {
             int pid = app.pick_plugin;
             app.pick_plugin = -1;
             app_install(pid, i);
@@ -500,7 +502,7 @@ void view_decl(Ui* u)
     gfx_gradient_v(g, rect(card.x + 32, card.y + 30, 44, 44), 0xFF6AA8FF, 0xFF2F7BFF, 12);
     gfx_icon(g, ICON_BOX, rect(card.x + 43, card.y + 41, 22, 22), 0xFFFFFFFFu);
     gfx_text(g, rect(card.x + 90, card.y + 30, 400, 28), PB_APP_CN, th.text, 21, 700, ALIGN_LEFT, VALIGN_TOP);
-    gfx_text(g, rect(card.x + 90, card.y + 58, 400, 18), "PluginBox 1.0.4", th.text_dim, 12, 400, ALIGN_LEFT, VALIGN_TOP);
+    gfx_text(g, rect(card.x + 90, card.y + 58, 400, 18), "PluginBox 1.0.5", th.text_dim, 12, 400, ALIGN_LEFT, VALIGN_TOP);
     gfx_fill(g, rect(card.x + 32, card.y + 96, card.w - 64, 1), th.divider, 0);
     {
         Rect vr = rect(card.x + 32, card.y + 112, card.w - 64, 300);

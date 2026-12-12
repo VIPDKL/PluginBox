@@ -18,20 +18,20 @@ static int   g_initialized;
 
 /* 内置源表 */
 static const BuiltinSource k_builtin[] = {
-    { "Modrinth Paper",   "https://api.modrinth.com/v2/search?limit=100&index=downloads&facets=%5B%5B%22project_type%3Aplugin%22%5D%2C%5B%22categories%3Apaper%22%5D%5D", "modrinth" },
-    { "Modrinth Spigot",  "https://api.modrinth.com/v2/search?limit=100&index=downloads&facets=%5B%5B%22project_type%3Aplugin%22%5D%2C%5B%22categories%3Aspigot%22%5D%5D", "modrinth" },
-    { "Modrinth Purpur",  "https://api.modrinth.com/v2/search?limit=100&index=downloads&facets=%5B%5B%22project_type%3Aplugin%22%5D%2C%5B%22categories%3Apurpur%22%5D%5D", "modrinth" },
-    { "Modrinth Folia",   "https://api.modrinth.com/v2/search?limit=100&index=downloads&facets=%5B%5B%22project_type%3Aplugin%22%5D%2C%5B%22categories%3Afolia%22%5D%5D", "modrinth" },
-    { "Modrinth Bukkit",  "https://api.modrinth.com/v2/search?limit=100&index=downloads&facets=%5B%5B%22project_type%3Aplugin%22%5D%2C%5B%22categories%3Abukkit%22%5D%5D", "modrinth" },
-    { "Modrinth 热门",    "https://api.modrinth.com/v2/search?limit=100&index=downloads&facets=%5B%5B%22project_type%3Aplugin%22%5D%5D", "modrinth" },
-    { "Modrinth 经济",    "https://api.modrinth.com/v2/search?limit=100&index=downloads&facets=%5B%5B%22project_type%3Aplugin%22%5D%2C%5B%22categories%3Aeconomy%22%5D%5D", "modrinth" },
-    { "Modrinth 冒险",    "https://api.modrinth.com/v2/search?limit=100&index=downloads&facets=%5B%5B%22project_type%3Aplugin%22%5D%2C%5B%22categories%3Aadventure%22%5D%5D", "modrinth" },
-    { "Modrinth 管理",    "https://api.modrinth.com/v2/search?limit=100&index=downloads&facets=%5B%5B%22project_type%3Aplugin%22%5D%2C%5B%22categories%3Amanagement%22%5D%5D", "modrinth" },
-    { "Hangar Paper",     "https://hangar.papermc.io/api/v1/projects?limit=50&offset=0&platform=PAPER", "hangar" },
-    { "Hangar Velocity",  "https://hangar.papermc.io/api/v1/projects?limit=50&offset=0&platform=VELOCITY", "hangar" },
-    { "Hangar Waterfall", "https://hangar.papermc.io/api/v1/projects?limit=50&offset=0&platform=WATERFALL", "hangar" },
+    { "Modrinth Paper",   "https://api.modrinth.com/v2/search?limit=20&index=downloads&facets=%5B%5B%22project_type%3Aplugin%22%5D%2C%5B%22categories%3Apaper%22%5D%5D", "modrinth" },
+    { "Modrinth Spigot",  "https://api.modrinth.com/v2/search?limit=20&index=downloads&facets=%5B%5B%22project_type%3Aplugin%22%5D%2C%5B%22categories%3Aspigot%22%5D%5D", "modrinth" },
+    { "Modrinth Purpur",  "https://api.modrinth.com/v2/search?limit=20&index=downloads&facets=%5B%5B%22project_type%3Aplugin%22%5D%2C%5B%22categories%3Apurpur%22%5D%5D", "modrinth" },
+    { "Modrinth Folia",   "https://api.modrinth.com/v2/search?limit=20&index=downloads&facets=%5B%5B%22project_type%3Aplugin%22%5D%2C%5B%22categories%3Afolia%22%5D%5D", "modrinth" },
+    { "Modrinth Bukkit",  "https://api.modrinth.com/v2/search?limit=20&index=downloads&facets=%5B%5B%22project_type%3Aplugin%22%5D%2C%5B%22categories%3Abukkit%22%5D%5D", "modrinth" },
+    { "Modrinth 热门",    "https://api.modrinth.com/v2/search?limit=20&index=downloads&facets=%5B%5B%22project_type%3Aplugin%22%5D%5D", "modrinth" },
+    { "Modrinth 经济",    "https://api.modrinth.com/v2/search?limit=20&index=downloads&facets=%5B%5B%22project_type%3Aplugin%22%5D%2C%5B%22categories%3Aeconomy%22%5D%5D", "modrinth" },
+    { "Modrinth 冒险",    "https://api.modrinth.com/v2/search?limit=20&index=downloads&facets=%5B%5B%22project_type%3Aplugin%22%5D%2C%5B%22categories%3Aadventure%22%5D%5D", "modrinth" },
+    { "Modrinth 管理",    "https://api.modrinth.com/v2/search?limit=20&index=downloads&facets=%5B%5B%22project_type%3Aplugin%22%5D%2C%5B%22categories%3Amanagement%22%5D%5D", "modrinth" },
+    { "Hangar Paper",     "https://hangar.papermc.io/api/v1/projects?limit=20&offset=0&platform=PAPER", "hangar" },
+    { "Hangar Velocity",  "https://hangar.papermc.io/api/v1/projects?limit=20&offset=0&platform=VELOCITY", "hangar" },
+    { "Hangar Waterfall", "https://hangar.papermc.io/api/v1/projects?limit=20&offset=0&platform=WATERFALL", "hangar" },
     { "PluginBox 精选",    "https://raw.githubusercontent.com/VIPDKL/PluginBox/main/registry/index.json", "pb" },
-    { "GitHub 基岩版",     "https://api.github.com/search/repositories?q=topic%3Apocketmine-plugin&sort=stars&per_page=50", "github" }
+    { "GitHub 基岩版",     "https://api.github.com/search/repositories?q=topic%3Apocketmine-plugin&sort=stars&per_page=20", "github" }
 };
 
 int app_builtin_source_count(void)
@@ -633,7 +633,7 @@ void app_fetch_more(void)
     for (i = 0; i < app.source_n; i++) {
         HANDLE th;
         if (!app.sources[i].enabled) continue;
-        app.sources[i].offset += 50;
+        app.sources[i].offset += 20;
         app.sources[i].status = ST_LOADING;
         InterlockedIncrement(&g_fetch_left);
         th = CreateThread(NULL, 0, fetch_thread, (LPVOID)(INT_PTR)i, 0, NULL);
@@ -780,6 +780,14 @@ static int install_sync(InstallArg* a, DlJob* job)
         }
     }
     snprintf(job->final_path, sizeof(job->final_path), "%s", dest);
+    if (a->plugin.inst_file[0]) {
+        char oldpath[PB_MAX_PATH];
+        path_join(oldpath, sizeof(oldpath), a->server.plugin_dir, a->plugin.inst_file);
+        if (!str_ieq(oldpath, dest) && fs_exists(oldpath)) {
+            fs_remove_file(oldpath);
+            pb_log("repair: removed old %s", a->plugin.inst_file);
+        }
+    }
     snprintf(job->msg, sizeof(job->msg), "%s", tr("安装完成"));
     job->progress = 1.0f;
     return 1;
@@ -919,6 +927,35 @@ static void installed_push(InstalledItem** arr, int* n, int* cap)
     }
 }
 
+
+/* 从插件文件名里提取版本号，例如 EssentialsX-2.22.0.jar 取 2.22.0 */
+static void extract_version(const char* file, char* out, int cap)
+{
+    int i;
+    out[0] = 0;
+    if (!file) return;
+    for (i = 0; file[i]; i++) {
+        if (file[i] >= '0' && file[i] <= '9') {
+            int j = i;
+            int dots = 0;
+            while (file[j] && (file[j] == '.' || file[j] == '_' ||
+                               (file[j] >= '0' && file[j] <= '9') ||
+                               (file[j] >= 'a' && file[j] <= 'z') ||
+                               (file[j] >= 'A' && file[j] <= 'Z'))) {
+                if (file[j] == '.') dots++;
+                j++;
+            }
+            if (dots >= 1 && j - i >= 3 && j - i < cap) {
+                int k;
+                for (k = 0; k < j - i; k++) out[k] = file[i + k];
+                out[j - i] = 0;
+                return;
+            }
+            i = j - 1;
+        }
+    }
+}
+
 void app_scan_installed(void)
 {
     int si, pi;
@@ -961,8 +998,9 @@ void app_scan_installed(void)
             it->plugin = found;
             if (found >= 0) {
                 Plugin* p = &app.plugins[found];
-                snprintf(it->version, sizeof(it->version), "%s", p->version);
-                if (p->version[0] && strstr(fn, p->version)) {
+                extract_version(fn, it->version, (int)sizeof(it->version));
+                if (!it->version[0]) snprintf(it->version, sizeof(it->version), "%s", p->version);
+                if (p->version[0] && (strcmp(it->version, p->version) == 0 || strstr(fn, p->version))) {
                     p->state = 2;
                     it->update = 0;
                 } else {
@@ -986,6 +1024,29 @@ int app_plugin_needs_update(const Plugin* p)
 {
     if (!p) return 0;
     return p->state == 1;
+}
+
+void app_repair_installed(void)
+{
+    int i, n = 0;
+    if (app.installed_n <= 0) {
+        app_toast(tr("还没有扫描到已安装插件"), 0);
+        return;
+    }
+    for (i = 0; i < app.installed_n; i++) {
+        InstalledItem* it = &app.installed[i];
+        if (it->plugin >= 0 && it->plugin < app.plugin_n && it->update) {
+            app_install(it->plugin, it->server);
+            n++;
+        }
+    }
+    if (n == 0) {
+        app_toast(tr("没有需要修复的插件"), 0);
+    } else {
+        char buf[160];
+        snprintf(buf, sizeof(buf), "%s %d %s", tr("正在修复"), n, tr("个插件"));
+        app_toast(buf, 1);
+    }
 }
 
 void app_check_updates(void)

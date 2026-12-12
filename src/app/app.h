@@ -200,6 +200,8 @@ void app_install_cart(void);
 void app_update_plugin(int plugin_idx);
 void app_remove_source(int idx);
 void app_check_updates(void);
+/* 一键修复：版本不一致的重新安装为服务端匹配版本，旧文件删除 */
+void app_repair_installed(void);
 void app_update_all(void);
 void app_scan_installed(void);
 int  app_plugin_needs_update(const Plugin* p);

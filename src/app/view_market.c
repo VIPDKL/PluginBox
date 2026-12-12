@@ -186,6 +186,11 @@ void view_market(Ui* u)
         }
     }
 
+    /* 滚到底部自动加载下一页 */
+    if (!app.loading && n > 0 && content_h > view_h &&
+        app.scroll_market + view_h >= content_h - 8.0f) {
+        app_fetch_more();
+    }
     gfx_push_clip(g, rect(body.x, grid_y, body.w - 14, view_h));
     for (i = 0; i < n; i++) {
         int idx = order_buf[i];

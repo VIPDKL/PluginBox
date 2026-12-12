@@ -107,6 +107,11 @@ void view_installed(Ui* u)
                   tr("检查更新"), BTN_SOFT)) {
         app_check_updates();
     }
+    if (ui_button(u, "inst_repair", rect(body.x + body.w - 130.0f - 10.0f - 110.0f - 10.0f - 120.0f,
+                                         body.y + 2.0f, 120.0f, 40.0f),
+                  tr("一键修复"), updates > 0 ? BTN_PRIMARY : BTN_SOFT)) {
+        app_repair_installed();
+    }
 
     /* 内容高度：按服务器分组计算 */
     for (gi = 0; gi <= app.server_n; gi++) {
@@ -223,8 +228,17 @@ void view_installed(Ui* u)
                 gfx_text_ellipsis(g, name_r, it->name, th.text,
                                   15.0f * th.font_scale, 600, ALIGN_LEFT);
                 ver_r = rect(x0, row.y + 39.0f, avail, 16.0f);
-                gfx_text_ellipsis(g, ver_r, it->version[0] ? it->version : tr("未知版本"),
-                                  th.text_dim, 12.0f * th.font_scale, 400, ALIGN_LEFT);
+                if (it->update && it->plugin >= 0 && it->plugin < app.plugin_n) {
+                    char vbuf[120];
+                    snprintf(vbuf, sizeof(vbuf), "%s → %s",
+                             it->version[0] ? it->version : tr("未知版本"),
+                             app.plugins[it->plugin].version);
+                    gfx_text_ellipsis(g, ver_r, vbuf, th.warn,
+                                      12.0f * th.font_scale, 600, ALIGN_LEFT);
+                } else {
+                    gfx_text_ellipsis(g, ver_r, it->version[0] ? it->version : tr("未知版本"),
+                                      th.text_dim, 12.0f * th.font_scale, 400, ALIGN_LEFT);
+                }
 
                 inst_chip(g, chip, sn, th.chip, th.text_dim);
 

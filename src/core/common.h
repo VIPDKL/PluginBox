@@ -11,7 +11,7 @@
 
 #define PB_APP_NAME "PluginBox"
 #define PB_APP_CN   "插件盒子"
-#define PB_VERSION  "1.0.1"
+#define PB_VERSION  "1.0.2"
 #define PB_AUTHOR   "VIPDKL"
 #define PB_COPYRIGHT "Copyright (c) 2026 VIPDKL"
 #define PB_REPO_URL  "https://github.com/VIPDKL/PluginBox"

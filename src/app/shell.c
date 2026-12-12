@@ -487,7 +487,7 @@ void view_decl(Ui* u)
     gfx_gradient_v(g, rect(card.x + 32, card.y + 30, 44, 44), 0xFF6AA8FF, 0xFF2F7BFF, 12);
     gfx_icon(g, ICON_BOX, rect(card.x + 43, card.y + 41, 22, 22), 0xFFFFFFFFu);
     gfx_text(g, rect(card.x + 90, card.y + 30, 400, 28), PB_APP_CN, th.text, 21, 700, ALIGN_LEFT, VALIGN_TOP);
-    gfx_text(g, rect(card.x + 90, card.y + 58, 400, 18), "PluginBox 1.0.1", th.text_dim, 12, 400, ALIGN_LEFT, VALIGN_TOP);
+    gfx_text(g, rect(card.x + 90, card.y + 58, 400, 18), "PluginBox 1.0.2", th.text_dim, 12, 400, ALIGN_LEFT, VALIGN_TOP);
     gfx_fill(g, rect(card.x + 32, card.y + 96, card.w - 64, 1), th.divider, 0);
     {
         Rect vr = rect(card.x + 32, card.y + 112, card.w - 64, 300);

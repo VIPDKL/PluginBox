@@ -316,9 +316,12 @@ static void draw_detail(Ui* u, Gfx* g, Rect win)
 /* 选择服务器 */
 static void draw_pick_server(Ui* u, Gfx* g, Rect win)
 {
-    Rect card = rect((win.w - 520) / 2, (win.h - 420) / 2, 520, 420);
+    Rect card;
     int i;
+    int shown;
     if (app.pick_plugin < 0) return;
+    shown = app.server_n > 6 ? 6 : app.server_n;
+    card = rect((win.w - 520) / 2, (win.h - (180 + shown * 62)) / 2, 520, 180 + shown * 62);
     gfx_fill(g, win, th.scrim, 0);
     if (ui_invisible_button(u, "pick_scrim", win) && !ui_mouse_inside(u, card)) {
         app.pick_plugin = -1;
@@ -337,8 +340,8 @@ static void draw_pick_server(Ui* u, Gfx* g, Rect win)
         gfx_text(g, rect(card.x + 26, card.y + 120, card.w - 52, 24), tr("没有可用服务器"), th.text_faint, 13, 400, ALIGN_CENTER, VALIGN_TOP);
         gfx_text(g, rect(card.x + 26, card.y + 148, card.w - 52, 24), tr("请先添加服务器目录"), th.text_faint, 12, 400, ALIGN_CENTER, VALIGN_TOP);
     }
-    for (i = 0; i < app.server_n; i++) {
-        Rect r = rect(card.x + 22, card.y + 84 + i * 62, card.w - 44, 54);
+    for (i = 0; i < shown; i++) {
+        Rect r = rect(card.x + 22, card.y + 76 + i * 62, card.w - 44, 54);
         char key[32];
         snprintf(key, sizeof(key), "picksrv%d", i);
         ui_invisible_button(u, key, r);
@@ -493,9 +496,17 @@ void view_decl(Ui* u)
     gfx_fill(g, rect(card.x + 32, card.y + 96, card.w - 64, 1), th.divider, 0);
     {
         Rect vr = rect(card.x + 32, card.y + 112, card.w - 64, 300);
-        float th_text = gfx_text_wrap(g, rect(vr.x, vr.y - scroll, vr.w - 12, 2000), body, th.text_dim, 13, 400);
-        float maxs = th_text - vr.h;
+        float text_h;
+        float maxs;
         float w;
+        float saved = scroll;
+        /* 先在裁剪区内测一次高度，避免把正文画到卡片外面 */
+        gfx_push_clip(g, vr);
+        scroll = 0;
+        text_h = gfx_text_wrap(g, rect(vr.x, vr.y, vr.w - 12, 2000), body, th.text_dim, 13, 400);
+        scroll = saved;
+        gfx_pop_clip(g);
+        maxs = text_h - vr.h;
         gfx_push_clip(g, vr);
         gfx_text_wrap(g, rect(vr.x, vr.y - scroll, vr.w - 12, 2000), body, th.text_dim, 13, 400);
         gfx_pop_clip(g);

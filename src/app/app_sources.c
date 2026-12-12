@@ -100,36 +100,73 @@ static int url_is_abs(const char* s)
 }
 
 /* GET 并解析 JSON。code 可为空，用于回传 HTTP 状态码 */
-/* raw.githubusercontent.com 换成 jsdelivr 镜像，便于国内网络访问 */
-static int mirror_url(const char* url, char* out, int cap)
+/* 为 GitHub 资源生成多个镜像候选，依次尝试 */
+static int build_mirrors(const char* url, char out[5][900])
 {
-    static const char* host = "raw.githubusercontent.com/";
+    static const char* raw_host = "raw.githubusercontent.com/";
+    static const char* js_host = "cdn.jsdelivr.net/gh/";
+    static const char* cdn_hosts[3] = { "fastly.jsdelivr.net", "gcore.jsdelivr.net", "cdn.jsdelivr.net" };
     const char* p;
-    const char* s1;
-    const char* s2;
-    int n;
+    int n = 0;
+    char user[128];
+    char repo[128];
+    char rest[600];
+    int i;
 
-    if (!url) return 0;
-    p = strstr(url, host);
-    if (!p) return 0;
-    p += strlen(host);
-    s1 = strchr(p, '/');
-    if (!s1) return 0;
-    s2 = strchr(s1 + 1, '/');
-    if (!s2) return 0;
-    n = snprintf(out, (size_t)cap, "https://cdn.jsdelivr.net/gh/");
-    if (n <= 0 || n >= cap) return 0;
-    {
-        int len = (int)(s2 - p);
-        if (n + len + 2 >= cap) return 0;
-        memcpy(out + n, p, (size_t)len);
-        n += len;
+    snprintf(out[n++], 900, "%s", url);
+    p = strstr(url, raw_host);
+    if (p) {
+        const char* s1;
+        const char* s2;
+        int lu, lr;
+        p += strlen(raw_host);
+        s1 = strchr(p, '/');
+        if (!s1) return n;
+        s2 = strchr(s1 + 1, '/');
+        if (!s2) return n;
+        lu = (int)(s1 - p);
+        lr = (int)(s2 - s1 - 1);
+        if (lu <= 0 || lu >= (int)sizeof(user) || lr <= 0 || lr >= (int)sizeof(repo)) return n;
+        memcpy(user, p, (size_t)lu);
+        user[lu] = 0;
+        memcpy(repo, s1 + 1, (size_t)lr);
+        repo[lr] = 0;
+        snprintf(rest, sizeof(rest), "%s", s2 + 1);
+        for (i = 0; i < 3 && n < 5; i++) {
+            snprintf(out[n], 900, "https://%s/gh/%s/%s@%s", cdn_hosts[i], user, repo, rest);
+            n++;
+        }
+        return n;
     }
-    out[n++] = '@';
-    out[n] = 0;
-    if (n + (int)strlen(s2 + 1) + 1 >= cap) return 0;
-    snprintf(out + n, (size_t)(cap - n), "%s", s2 + 1);
-    return 1;
+    p = strstr(url, js_host);
+    if (p) {
+        const char* s1;
+        const char* s2;
+        int lu, lr;
+        char tail[600];
+        p += strlen(js_host);
+        s1 = strchr(p, '/');
+        if (!s1) return n;
+        s2 = strchr(s1 + 1, '@');
+        if (!s2) return n;
+        lu = (int)(s1 - p);
+        lr = (int)(s2 - s1 - 1);
+        if (lu <= 0 || lu >= (int)sizeof(user) || lr <= 0 || lr >= (int)sizeof(repo)) return n;
+        memcpy(user, p, (size_t)lu);
+        user[lu] = 0;
+        memcpy(repo, s1 + 1, (size_t)lr);
+        repo[lr] = 0;
+        snprintf(tail, sizeof(tail), "%s", s2 + 1);
+        for (i = 0; i < 3 && n < 5; i++) {
+            snprintf(out[n], 900, "https://%s/gh/%s/%s@%s", cdn_hosts[i], user, repo, tail);
+            n++;
+        }
+        if (n < 5) {
+            snprintf(out[n], 900, "https://raw.githubusercontent.com/%s/%s/%s", user, repo, tail);
+            n++;
+        }
+    }
+    return n;
 }
 
 static JVal* get_json(const char* url, const char* headers, char* err, int errlen,
@@ -153,20 +190,21 @@ static JVal* get_json(const char* url, const char* headers, char* err, int errle
     }
     http_resp_init(&r);
     if (http_get(url, headers, &r, perr, sizeof(perr)) != 0) {
-        char murl[900];
+        char mirrors[5][900];
+        int mn = build_mirrors(url, mirrors);
+        int mi;
         http_resp_free(&r);
-        /* 直连 GitHub 失败时自动换 jsdelivr 镜像重试一次 */
-        if (mirror_url(url, murl, (int)sizeof(murl))) {
+        /* 原始地址失败时按镜像顺序重试 */
+        for (mi = 1; mi < mn; mi++) {
             http_resp_init(&r);
-            if (http_get(murl, headers, &r, perr, sizeof(perr)) == 0) {
-                goto got_response;
-            }
+            if (http_get(mirrors[mi], headers, &r, perr, sizeof(perr)) == 0) break;
             http_resp_free(&r);
         }
-        snprintf(err, (size_t)errlen, "%s", perr[0] ? perr : "网络请求失败");
-        return NULL;
+        if (mi >= mn) {
+            snprintf(err, (size_t)errlen, "%s", perr[0] ? perr : "网络请求失败");
+            return NULL;
+        }
     }
-got_response:
     if (code) {
         *code = r.code;
     }

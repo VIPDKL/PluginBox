@@ -25,7 +25,7 @@ static const BuiltinSource k_builtin[] = {
     { "Hangar Paper",     "https://hangar.papermc.io/api/v1/projects?limit=40&offset=0&platform=PAPER", "hangar" },
     { "Hangar Velocity",  "https://hangar.papermc.io/api/v1/projects?limit=40&offset=0&platform=VELOCITY", "hangar" },
     { "Hangar Waterfall", "https://hangar.papermc.io/api/v1/projects?limit=40&offset=0&platform=WATERFALL", "hangar" },
-    { "PluginBox 精选",    "https://cdn.jsdelivr.net/gh/VIPDKL/PluginBox@main/registry/index.json", "pb" },
+    { "PluginBox 精选",    "https://raw.githubusercontent.com/VIPDKL/PluginBox/main/registry/index.json", "pb" },
     { "GitHub 基岩版",     "https://api.github.com/search/repositories?q=topic%3Apocketmine-plugin&sort=stars&per_page=30", "github" }
 };
 
@@ -1004,12 +1004,7 @@ void cfg_load(void)
                     memset(&app.sources[app.source_n], 0, sizeof(Source));
                     snprintf(app.sources[app.source_n].name, sizeof(app.sources[0].name), "%s",
                              json_str(json_get(o, "name"), "source"));
-                    if (strstr(u, "raw.githubusercontent.com/VIPDKL/PluginBox")) {
-                        snprintf(app.sources[app.source_n].url, sizeof(app.sources[0].url),
-                                 "%s", "https://cdn.jsdelivr.net/gh/VIPDKL/PluginBox@main/registry/index.json");
-                    } else {
-                        snprintf(app.sources[app.source_n].url, sizeof(app.sources[0].url), "%s", u);
-                    }
+                    snprintf(app.sources[app.source_n].url, sizeof(app.sources[0].url), "%s", u);
                     app.sources[app.source_n].enabled = json_int(json_get(o, "enabled"), 1);
                     app.sources[app.source_n].builtin = json_int(json_get(o, "builtin"), 0);
                     app.sources[app.source_n].status = ST_NONE;

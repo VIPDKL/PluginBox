@@ -615,6 +615,7 @@ static int parse_modrinth(const JVal* root, int idx, int gen, int* out_n,
         if (!p.name[0]) {
             put_str(p.name, (int)sizeof(p.name), slug[0] ? slug : pid);
         }
+        put_str(p.icon, (int)sizeof(p.icon), jstr(h, "icon_url"));
         put_str(p.author, (int)sizeof(p.author), jstr(h, "author"));
         put_desc(&p, jstr(h, "description"));
         /* 分类优先看 display_categories，再退回 categories */
@@ -813,6 +814,7 @@ static int parse_hangar(const JVal* root, int idx, int gen, const Source* s,
         if (!p.name[0]) {
             put_str(p.name, (int)sizeof(p.name), slug);
         }
+        put_str(p.icon, (int)sizeof(p.icon), jstr(it, "avatarUrl"));
         put_str(p.author, (int)sizeof(p.author), owner);
         put_str(p.version, (int)sizeof(p.version), "latest");
         put_desc(&p, jstr(it, "description"));
@@ -880,6 +882,7 @@ static int parse_github(const JVal* root, int idx, int gen, int* out_n,
         }
         memset(&p, 0, sizeof(p));
         put_str(p.id, (int)sizeof(p.id), full[0] ? full : name);
+        put_str(p.icon, (int)sizeof(p.icon), jstr(json_get(it, "owner"), "avatar_url"));
         put_str(p.name, (int)sizeof(p.name), name[0] ? name : full);
         put_str(p.author, (int)sizeof(p.author), jstr(json_get(it, "owner"), "login"));
         put_desc(&p, jstr(it, "description"));
@@ -952,6 +955,7 @@ static int parse_pb(const JVal* root, int idx, int gen, int* out_n,
         put_desc(&p, jstr_alias(it, "description", "desc"));
         put_str(p.dl, (int)sizeof(p.dl), dl);
         put_str(p.file_name, (int)sizeof(p.file_name), jstr_alias(it, "filename", "file"));
+        put_str(p.icon, (int)sizeof(p.icon), jstr_alias(it, "icon", "avatar"));
         if (!p.file_name[0] && dl[0]) {
             const char* base = str_basename(dl);
             const char* q = strchr(base, '?');
@@ -999,6 +1003,32 @@ static int parse_pb(const JVal* root, int idx, int gen, int* out_n,
     return PARSE_OK;
 }
 
+/* 覆盖或追加 offset 参数，用于翻页 */
+static void set_offset_param(char* url, int cap, int offset)
+{
+    char num[32];
+    char* p;
+    size_t len;
+    snprintf(num, sizeof(num), "offset=%d", offset);
+    p = strstr(url, "offset=");
+    if (p) {
+        char* end = p;
+        size_t nlen = strlen(num);
+        while (*end && *end != '&') end++;
+        len = strlen(end);
+        if ((size_t)(p - url) + nlen + len + 1 < (size_t)cap) {
+            memmove(p + nlen, end, len + 1);
+            memcpy(p, num, nlen);
+        }
+        return;
+    }
+    len = strlen(url);
+    if (len + strlen(num) + 2 < (size_t)cap) {
+        url[len++] = strchr(url, '?') ? '&' : '?';
+        memcpy(url + len, num, strlen(num) + 1);
+    }
+}
+
 /* 同步拉取第 idx 个源，成功返回 0 */
 int source_fetch(int idx)
 {
@@ -1026,8 +1056,13 @@ int source_fetch(int idx)
         return -1;
     }
     kind = app_source_kind(s);
-    root = get_json(s->url, kind == SRC_GITHUB ? SRC_HDR_GH : SRC_HDR_JSON,
-                    err, sizeof(err), &code);
+    {
+        char req_url[900];
+        snprintf(req_url, sizeof(req_url), "%s", s->url);
+        if (s->offset > 0) set_offset_param(req_url, (int)sizeof(req_url), s->offset);
+        root = get_json(req_url, kind == SRC_GITHUB ? SRC_HDR_GH : SRC_HDR_JSON,
+                        err, sizeof(err), &code);
+    }
     if (!root) {
         if (kind == SRC_GITHUB && (code == 403 || code == 429)) {
             put_str(msg, (int)sizeof(msg), "GitHub 限流，稍后再试");

@@ -18,15 +18,17 @@ static int   g_initialized;
 
 /* 内置源表 */
 static const BuiltinSource k_builtin[] = {
-    { "Modrinth Paper",   "https://api.modrinth.com/v2/search?limit=40&index=downloads&facets=%5B%5B%22project_type%3Aplugin%22%5D%2C%5B%22categories%3Apaper%22%5D%5D", "modrinth" },
-    { "Modrinth Spigot",  "https://api.modrinth.com/v2/search?limit=40&index=downloads&facets=%5B%5B%22project_type%3Aplugin%22%5D%2C%5B%22categories%3Aspigot%22%5D%5D", "modrinth" },
-    { "Modrinth Purpur",  "https://api.modrinth.com/v2/search?limit=40&index=downloads&facets=%5B%5B%22project_type%3Aplugin%22%5D%2C%5B%22categories%3Apurpur%22%5D%5D", "modrinth" },
-    { "Modrinth Folia",   "https://api.modrinth.com/v2/search?limit=40&index=downloads&facets=%5B%5B%22project_type%3Aplugin%22%5D%2C%5B%22categories%3Afolia%22%5D%5D", "modrinth" },
-    { "Hangar Paper",     "https://hangar.papermc.io/api/v1/projects?limit=40&offset=0&platform=PAPER", "hangar" },
-    { "Hangar Velocity",  "https://hangar.papermc.io/api/v1/projects?limit=40&offset=0&platform=VELOCITY", "hangar" },
-    { "Hangar Waterfall", "https://hangar.papermc.io/api/v1/projects?limit=40&offset=0&platform=WATERFALL", "hangar" },
+    { "Modrinth Paper",   "https://api.modrinth.com/v2/search?limit=100&index=downloads&facets=%5B%5B%22project_type%3Aplugin%22%5D%2C%5B%22categories%3Apaper%22%5D%5D", "modrinth" },
+    { "Modrinth Spigot",  "https://api.modrinth.com/v2/search?limit=100&index=downloads&facets=%5B%5B%22project_type%3Aplugin%22%5D%2C%5B%22categories%3Aspigot%22%5D%5D", "modrinth" },
+    { "Modrinth Purpur",  "https://api.modrinth.com/v2/search?limit=100&index=downloads&facets=%5B%5B%22project_type%3Aplugin%22%5D%2C%5B%22categories%3Apurpur%22%5D%5D", "modrinth" },
+    { "Modrinth Folia",   "https://api.modrinth.com/v2/search?limit=100&index=downloads&facets=%5B%5B%22project_type%3Aplugin%22%5D%2C%5B%22categories%3Afolia%22%5D%5D", "modrinth" },
+    { "Modrinth Bukkit",  "https://api.modrinth.com/v2/search?limit=100&index=downloads&facets=%5B%5B%22project_type%3Aplugin%22%5D%2C%5B%22categories%3Abukkit%22%5D%5D", "modrinth" },
+    { "Modrinth 热门",    "https://api.modrinth.com/v2/search?limit=100&index=downloads&facets=%5B%5B%22project_type%3Aplugin%22%5D%5D", "modrinth" },
+    { "Hangar Paper",     "https://hangar.papermc.io/api/v1/projects?limit=50&offset=0&platform=PAPER", "hangar" },
+    { "Hangar Velocity",  "https://hangar.papermc.io/api/v1/projects?limit=50&offset=0&platform=VELOCITY", "hangar" },
+    { "Hangar Waterfall", "https://hangar.papermc.io/api/v1/projects?limit=50&offset=0&platform=WATERFALL", "hangar" },
     { "PluginBox 精选",    "https://raw.githubusercontent.com/VIPDKL/PluginBox/main/registry/index.json", "pb" },
-    { "GitHub 基岩版",     "https://api.github.com/search/repositories?q=topic%3Apocketmine-plugin&sort=stars&per_page=30", "github" }
+    { "GitHub 基岩版",     "https://api.github.com/search/repositories?q=topic%3Apocketmine-plugin&sort=stars&per_page=50", "github" }
 };
 
 int app_builtin_source_count(void)
@@ -114,6 +116,110 @@ void app_source_finish(int idx, int ok, const char* msg)
     }
     if (ok) pb_log("source %d ok: %s", idx, s->name);
     else pb_log("source %d failed: %s %s", idx, s->name, msg ? msg : "");
+}
+
+
+/* 图标缓存与后台下载 */
+#define PB_ICON_MAX_PENDING 192
+static CRITICAL_SECTION g_icon_lock;
+static int g_icon_lock_ready;
+static char g_icon_pending[PB_ICON_MAX_PENDING][600];
+static int g_icon_pending_n;
+static volatile LONG g_icon_active;
+
+typedef struct IconJob {
+    char url[600];
+    char path[PB_MAX_PATH];
+} IconJob;
+
+static void icon_name(const char* url, char* out, int cap)
+{
+    uint32_t h = 2166136261u;
+    int i;
+    for (i = 0; url && url[i]; i++) {
+        h ^= (unsigned char)url[i];
+        h *= 16777619u;
+    }
+    snprintf(out, (size_t)cap, "%08x.img", h);
+}
+
+static int icon_pending_add(const char* url)
+{
+    int i;
+    int added = 0;
+    if (!g_icon_lock_ready) return 0;
+    EnterCriticalSection(&g_icon_lock);
+    for (i = 0; i < g_icon_pending_n; i++) {
+        if (strcmp(g_icon_pending[i], url) == 0) break;
+    }
+    if (i == g_icon_pending_n && g_icon_pending_n < PB_ICON_MAX_PENDING) {
+        snprintf(g_icon_pending[g_icon_pending_n], sizeof(g_icon_pending[0]), "%s", url);
+        g_icon_pending_n++;
+        added = 1;
+    }
+    LeaveCriticalSection(&g_icon_lock);
+    return added;
+}
+
+static void icon_pending_remove(const char* url)
+{
+    int i;
+    if (!g_icon_lock_ready) return;
+    EnterCriticalSection(&g_icon_lock);
+    for (i = 0; i < g_icon_pending_n; i++) {
+        if (strcmp(g_icon_pending[i], url) == 0) {
+            if (i + 1 < g_icon_pending_n) {
+                memmove(g_icon_pending[i], g_icon_pending[i + 1],
+                        sizeof(g_icon_pending[0]) * (size_t)(g_icon_pending_n - i - 1));
+            }
+            g_icon_pending_n--;
+            break;
+        }
+    }
+    LeaveCriticalSection(&g_icon_lock);
+}
+
+static DWORD WINAPI icon_thread(LPVOID param)
+{
+    IconJob* job = (IconJob*)param;
+    char err[200];
+    http_download(job->url, job->path, NULL, NULL, NULL, err, sizeof(err));
+    icon_pending_remove(job->url);
+    InterlockedDecrement(&g_icon_active);
+    free(job);
+    return 0;
+}
+
+const char* app_icon_path(const char* url)
+{
+    static char path[PB_MAX_PATH];
+    char name[32];
+    char dir[PB_MAX_PATH];
+    IconJob* job;
+    HANDLE th;
+
+    if (!url || !url[0]) return NULL;
+    if (!(url[0] == 'h' && url[1] == 't' && url[2] == 't' && url[3] == 'p')) return NULL;
+    icon_name(url, name, sizeof(name));
+    snprintf(dir, sizeof(dir), "%s\\icons", fs_cache_dir());
+    snprintf(path, sizeof(path), "%s\\%s", dir, name);
+    if (fs_exists(path)) return path;
+    if (g_icon_active >= 4) return NULL;
+    if (!icon_pending_add(url)) return NULL;
+    fs_mkdirs(dir);
+    job = (IconJob*)xcalloc(1, sizeof(IconJob));
+    snprintf(job->url, sizeof(job->url), "%s", url);
+    snprintf(job->path, sizeof(job->path), "%s", path);
+    InterlockedIncrement(&g_icon_active);
+    th = CreateThread(NULL, 0, icon_thread, job, 0, NULL);
+    if (th) {
+        CloseHandle(th);
+    } else {
+        InterlockedDecrement(&g_icon_active);
+        icon_pending_remove(url);
+        free(job);
+    }
+    return NULL;
 }
 
 /* 小型工具 */
@@ -467,6 +573,10 @@ void app_fetch_all_sources(void)
     app.pick_plugin = -1;
     app.cart_n = 0;
     app.cart_open = 0;
+    {
+        int k;
+        for (k = 0; k < app.source_n; k++) app.sources[k].offset = 0;
+    }
     app.loading = 1;
     app.busy = 1;
     for (i = 0; i < app.source_n; i++) {
@@ -488,6 +598,33 @@ void app_fetch_all_sources(void)
     if (started == 0) {
         app.loading = 0;
         app.busy = 0;
+    }
+}
+
+/* 追加下一页，不清空已有插件 */
+void app_fetch_more(void)
+{
+    int i, started = 0;
+    if (app.loading) return;
+    if (app.plugin_n == 0) {
+        app_fetch_all_sources();
+        return;
+    }
+    for (i = 0; i < app.source_n; i++) {
+        HANDLE th;
+        if (!app.sources[i].enabled) continue;
+        app.sources[i].offset += 50;
+        app.sources[i].status = ST_LOADING;
+        InterlockedIncrement(&g_fetch_left);
+        th = CreateThread(NULL, 0, fetch_thread, (LPVOID)(INT_PTR)i, 0, NULL);
+        if (th) CloseHandle(th);
+        else InterlockedDecrement(&g_fetch_left);
+        started++;
+    }
+    if (started > 0) {
+        app.loading = 1;
+        app.busy = 1;
+        app_status(tr("正在加载更多插件"));
     }
 }
 
@@ -1037,6 +1174,8 @@ void app_init(void)
     memset(&app, 0, sizeof(app));
     InitializeCriticalSection(&g_lock);
     g_lock_ready = 1;
+    InitializeCriticalSection(&g_icon_lock);
+    g_icon_lock_ready = 1;
     g_initialized = 1;
     app.detail = -1;
     app.pick_plugin = -1;

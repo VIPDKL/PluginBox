@@ -53,6 +53,19 @@
       "size": 0,
       "page": "https://geysermc.org/download",
       "kind": "java"
+    },
+    {
+      "id": "vault",
+      "name": "Vault",
+      "author": "MilkBowl",
+      "version": "1.7.3",
+      "description": "经济、权限与聊天的统一接口层。大多数依赖经济的商店、职业插件都要先装它。",
+      "category": "接口",
+      "download": "https://github.com/MilkBowl/Vault/releases/download/1.7.3/Vault.jar",
+      "filename": "Vault.jar",
+      "size": 272259,
+      "page": "https://github.com/MilkBowl/Vault",
+      "kind": "java"
     }
   ]
 }

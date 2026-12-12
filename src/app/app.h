@@ -50,6 +50,7 @@ typedef struct Server {
 typedef struct Source {
     char name[96];
     char url[512];
+    int  offset;
     int  enabled;
     int  builtin;
     int  status;
@@ -66,6 +67,7 @@ typedef struct Plugin {
     char dl[900];
     char page[300];
     char category[48];
+    char icon[600];
     char file_name[160];
     long long size;
     int  src;
@@ -189,6 +191,8 @@ void app_remove_server(int idx);
 void app_set_default(int idx);
 int  app_detect_plugin_dir(const char* root, char* out, int cap, int* kind);
 void app_fetch_all_sources(void);
+/* 追加下一页，已加载的列表保留 */
+void app_fetch_more(void);
 void app_fetch_source(int idx);
 void app_install(int plugin_idx, int server_idx);
 void app_install_cart(void);
@@ -205,6 +209,8 @@ void app_reset_all(void);
 void app_fmt_size(long long n, char* out, int cap);
 /* 常见插件中文名，没有对应项返回 NULL */
 const char* app_plugin_cn(const char* name);
+/* 插件图标缓存路径，未缓存时后台下载并返回 NULL */
+const char* app_icon_path(const char* url);
 int  app_source_kind_of(const Source* s);
 /* 窗口客户区逻辑尺寸，由 main.c 提供 */
 void pb_view_size(float* w, float* h);

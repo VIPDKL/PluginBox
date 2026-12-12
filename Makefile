@@ -12,8 +12,8 @@ CXX_SRC := src/ui/gfx.cpp
 RC_SRC  := src/res/app.rc
 
 INC      := -Isrc -Isrc/core -Isrc/ui -Isrc/net -Isrc/pack -Isrc/app
-CFLAGS   := -std=c11 -O2 -pipe -Wall -Wextra -Wno-unused-parameter -DUNICODE -D_UNICODE $(INC)
-CXXFLAGS := -std=c++17 -O2 -pipe -Wall -Wextra -Wno-unused-parameter -DUNICODE -D_UNICODE $(INC)
+CFLAGS   := -std=c11 -O2 -pipe -Wall -Wextra -Wno-unused-parameter -DUNICODE -D_UNICODE -MMD -MP $(INC)
+CXXFLAGS := -std=c++17 -O2 -pipe -Wall -Wextra -Wno-unused-parameter -DUNICODE -D_UNICODE -MMD -MP $(INC)
 LIBS     := -mwindows -static -static-libgcc -static-libstdc++ \
             -lcomctl32 -lgdiplus -lshell32 -lole32 -lcomdlg32 -lshlwapi -lwinhttp \
             -luxtheme -lgdi32 -luser32 -ladvapi32 -lmsimg32 -ldwmapi
@@ -69,6 +69,8 @@ build/x86/res/app.res.o: src/res/app.rc src/res/app.manifest src/res/icon.ico
 dist/PluginBox32.exe: $(OBJ32)
 	$(CXX32) -o $@ $(OBJ32) $(LIBS) $(LDFLAGS)
 	@ls -lh $@
+
+-include $(OBJ64:.o=.d) $(OBJ32:.o=.d)
 
 clean:
 	rm -rf build dist/*.exe

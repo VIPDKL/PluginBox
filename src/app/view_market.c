@@ -162,7 +162,7 @@ void view_market(Ui* u)
     n = build_order();
     {
         int rows = (n + cols - 1) / cols;
-        content_h = rows > 0 ? rows * (card_h + gap) : 0;
+        content_h = rows > 0 ? rows * (card_h + gap) + 56.0f : 0.0f;
     }
     max_scroll = content_h - view_h;
     if (max_scroll < 0) max_scroll = 0;
@@ -195,8 +195,14 @@ void view_market(Ui* u)
         gfx_fill(g, c, hover ? th.card_hover : th.card, (float)th.radius_card);
         gfx_stroke(g, c, hover ? th.accent : th.border, (float)th.radius_card, 1.0f);
 
-        gfx_fill(g, rect(c.x + 16, c.y + 16, 38, 38), th.accent_soft, 11);
-        gfx_icon(g, ICON_BOX, rect(c.x + 25, c.y + 25, 20, 20), th.accent);
+        {
+            Rect ir = rect(c.x + 16, c.y + 16, 38, 38);
+            const char* ip = app_icon_path(p->icon);
+            gfx_fill(g, ir, th.accent_soft, 11);
+            if (!ip || !gfx_image(g, ip, ir, 11)) {
+                gfx_icon(g, ICON_BOX, rect(c.x + 25, c.y + 25, 20, 20), th.accent);
+            }
+        }
 
         gfx_text_ellipsis(g, rect(c.x + 64, c.y + 14, c.w - 80, 22), p->name, th.text, 15, 700, ALIGN_LEFT);
         {
@@ -259,6 +265,16 @@ void view_market(Ui* u)
     }
     gfx_pop_clip(g);
 
+    if (n > 0) {
+        Rect more = rect(body.x, grid_y + content_h - 48.0f - app.scroll_market, body.w - 14.0f, 44.0f);
+        if (more.y + more.h > grid_y && more.y < grid_y + view_h) {
+            gfx_push_clip(g, rect(body.x, grid_y, body.w - 14.0f, view_h));
+            if (ui_button(u, "market_more", more, tr("加载更多"), BTN_SOFT)) {
+                app_fetch_more();
+            }
+            gfx_pop_clip(g);
+        }
+    }
     if (n == 0) {
         Rect nr = rect(body.x, grid_y + view_h / 2 - 40, body.w, 80);
         if (app.loading) {

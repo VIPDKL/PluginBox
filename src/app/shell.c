@@ -251,7 +251,7 @@ static void draw_detail(Ui* u, Gfx* g, Rect win)
     if (id < 0 || id >= app.plugin_n) { app.detail = -1; return; }
     p = &app.plugins[id];
     gfx_fill(g, win, th.scrim, 0);
-    if (ui_invisible_button(u, "detail_scrim", win) && !ui_mouse_inside(u, card)) {
+    if (ui_click_outside(u, card)) {
         app.detail = -1;
         return;
     }
@@ -318,7 +318,7 @@ static void draw_pick_server(Ui* u, Gfx* g, Rect win)
     shown = app.server_n > 6 ? 6 : app.server_n;
     card = rect((win.w - 520) / 2, (win.h - (180 + shown * 62)) / 2, 520, 180 + shown * 62);
     gfx_fill(g, win, th.scrim, 0);
-    if (ui_invisible_button(u, "pick_scrim", win) && !ui_mouse_inside(u, card)) {
+    if (ui_click_outside(u, card)) {
         app.pick_plugin = -1;
         return;
     }
@@ -368,6 +368,10 @@ static void draw_cart(Ui* u, Gfx* g, Rect win)
     float y;
     if (!app.cart_open) return;
     gfx_fill(g, rect(PB_SIDEBAR_W, PB_TITLEBAR_H, win.w - PB_SIDEBAR_W - pw, win.h - PB_TITLEBAR_H), 0x33000000u, 0);
+    if (ui_click_outside(u, panel)) {
+        app.cart_open = 0;
+        return;
+    }
     gfx_shadow(g, panel, 18, 26, th.shadow);
     gfx_fill(g, panel, th.card, 0);
     gfx_fill(g, rect(panel.x, panel.y, 1, panel.h), th.divider, 0);
@@ -487,7 +491,7 @@ void view_decl(Ui* u)
     gfx_gradient_v(g, rect(card.x + 32, card.y + 30, 44, 44), 0xFF6AA8FF, 0xFF2F7BFF, 12);
     gfx_icon(g, ICON_BOX, rect(card.x + 43, card.y + 41, 22, 22), 0xFFFFFFFFu);
     gfx_text(g, rect(card.x + 90, card.y + 30, 400, 28), PB_APP_CN, th.text, 21, 700, ALIGN_LEFT, VALIGN_TOP);
-    gfx_text(g, rect(card.x + 90, card.y + 58, 400, 18), "PluginBox 1.0.2", th.text_dim, 12, 400, ALIGN_LEFT, VALIGN_TOP);
+    gfx_text(g, rect(card.x + 90, card.y + 58, 400, 18), "PluginBox 1.0.3", th.text_dim, 12, 400, ALIGN_LEFT, VALIGN_TOP);
     gfx_fill(g, rect(card.x + 32, card.y + 96, card.w - 64, 1), th.divider, 0);
     {
         Rect vr = rect(card.x + 32, card.y + 112, card.w - 64, 300);

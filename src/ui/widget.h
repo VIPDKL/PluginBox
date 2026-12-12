@@ -67,6 +67,8 @@ int   ui_mouse_inside(Ui* u, Rect area);
 Gfx*  ui_gfx(Ui* u);
 /* 不绘制任何背景的点击区，用于关闭遮罩等场景 */
 int   ui_invisible_button(Ui* u, const char* key, Rect r);
+/* 本帧按下且位置在 area 之外时返回 1，不占用控件状态，不会干扰其它按钮 */
+int   ui_click_outside(Ui* u, Rect area);
 double ui_time(Ui* u);
 /* 动画插值：返回当前值，向目标平滑逼近 */
 float ui_anim(Ui* u, const char* key, float target, float speed);

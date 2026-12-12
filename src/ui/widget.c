@@ -831,6 +831,13 @@ Gfx* ui_gfx(Ui* u)
 }
 
 /* 无背景点击区：只做命中与点击，不绘制 */
+int ui_click_outside(Ui* u, Rect area)
+{
+    if (!u || !u->g) return 0;
+    if (!u->in.mouse_pressed) return 0;
+    return !ui_mouse_in(area, u);
+}
+
 int ui_invisible_button(Ui* u, const char* key, Rect r)
 {
     int hov, held, clk;

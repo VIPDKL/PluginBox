@@ -53,6 +53,7 @@ struct Gfx {
     std::vector<ClipEntry> clip;
 
     std::unordered_map<std::string, HFONT>        fonts;
+    std::unordered_map<std::string, gp::Image*>   images;
     std::unordered_map<uint64_t, gp::Pen*>        pens;
     std::unordered_map<uint32_t, gp::SolidBrush*> brushes;
 
@@ -449,6 +450,8 @@ void gfx_destroy(Gfx* g)
     pen_reset(g);
     brush_reset(g);
     font_reset(g);
+    for (auto& kv : g->images) delete kv.second;
+    g->images.clear();
     surface_free(g);
     delete g;
     gp_shutdown();
@@ -1077,6 +1080,39 @@ static HFONT text_begin(Gfx* g, uint32_t color, float size, int weight)
                             (int)((color >> 8) & 0xFFu),
                             (int)(color & 0xFFu)));
     return (HFONT)old;
+}
+
+int gfx_image(Gfx* g, const char* path, Rect box, float radius)
+{
+    if (!g || !g->gr || !path || !path[0] || box.w <= 0.0f || box.h <= 0.0f) return 0;
+
+    gp::Image* img = NULL;
+    auto it = g->images.find(path);
+    if (it != g->images.end()) {
+        img = it->second;
+    } else {
+        wchar_t wpath[PB_MAX_PATH];
+        int n = MultiByteToWideChar(CP_UTF8, 0, path, -1, wpath, PB_MAX_PATH);
+        if (n > 0) {
+            img = gp::Image::FromFile(wpath);
+            if (img && img->GetLastStatus() != gp::Ok) {
+                delete img;
+                img = NULL;
+            }
+        }
+        g->images[path] = img;
+    }
+    if (!img) return 0;
+
+    Gdiplus::GraphicsState st = g->gr->Save();
+    if (radius > 0.5f) {
+        gp::GraphicsPath clip;
+        path_round(clip, gp::RectF(box.x, box.y, box.w, box.h), radius);
+        g->gr->SetClip(&clip, gp::CombineModeIntersect);
+    }
+    g->gr->DrawImage(img, Gdiplus::RectF(box.x, box.y, box.w, box.h));
+    g->gr->Restore(st);
+    return 1;
 }
 
 void gfx_text(Gfx* g, Rect box, const char* utf8, uint32_t color,
